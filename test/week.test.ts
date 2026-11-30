@@ -15,7 +15,7 @@ import {
   cutInfo, isoWeekOf, latestWeek, montageKey, parseIsoWeek, parseWeekArgs, rangeLabel, selectWeek, shotLabel,
   weekCaption, weekLabel, weekRange, weeksInYear, WeekRefusal, type Dated, type KeyInput,
 } from "../src/week/index.ts";
-import { checkTracks, fetchTrack, loadManifest, pickTrack } from "../src/week/music.ts";
+import { pickTrack } from "../src/week/music.ts";
 
 const wk = (y: number, m: number, d: number) => weekLabel(isoWeekOf(new Date(y, m - 1, d)));
 
@@ -309,43 +309,10 @@ test("parseWeekArgs and the caption", () => {
   assert.throws(() => parseWeekArgs(["--seconds", "5"]), />= 10/);
   assert.throws(() => parseWeekArgs(["--music", "a.mp3", "--no-music"]), /together/);
   assert.throws(() => parseWeekArgs(["45"]), /unexpected argument/);
-  assert.equal(weekCaption({ year: 2026, week: 45 }, 8, null), "Best of week 45 · 8 clips #CS2");
-  assert.equal(weekCaption({ year: 2026, week: 45 }, 8, "Music: X"), "Best of week 45 · 8 clips #CS2\nMusic: X");
+  assert.equal(weekCaption({ year: 2026, week: 45 }, 8), "Best of week 45 · 8 clips #CS2");
 });
 
 // --- music ----------------------------------------------------------------------------------
-
-test("loadManifest: the repo's music.json loads; bad entries are refused", () => {
-  const tracks = loadManifest();
-  assert.deepEqual(tracks.map((t) => [t.file, t.bpm]), [["smash-it.mp3", 175], ["woah.mp3", 175], ["slam.mp3", 136]]);
-  assert.ok(tracks.every((t) => t.credit.startsWith("Music: ") && t.license === "CC BY 4.0"));
-  const dir = mkdtempSync(path.join(os.tmpdir(), "croclipper-test-"));
-  try {
-    const bad = (t: object) => { const f = path.join(dir, "m.json"); writeFileSync(f, JSON.stringify({ tracks: [{ ...tracks[0], ...t }] })); return () => loadManifest(f); };
-    assert.throws(bad({ sha256: "abc" }), /sha256/);
-    assert.throws(bad({ file: "../x.mp3" }), /plain audio file name/);
-    assert.throws(bad({ url: "http://x/y.mp3" }), /https/);
-    assert.throws(bad({ bpm: "fast" }), /bpm/);
-    assert.throws(bad({ credit: "" }), /credit/);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
-
-test("fetchTrack: kept only when the sha256 matches; a wrong hash is refused and nothing is left", async () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "croclipper-test-"));
-  try {
-    const body = Buffer.from("not really an mp3");
-    const sha = createHash("sha256").update(body).digest("hex");
-    const fake = (async () => new Response(body)) as unknown as typeof fetch;
-    const t = { ...loadManifest()[0], file: "t.mp3", sha256: sha };
-    await fetchTrack(t, dir, fake);
-    assert.deepEqual(readdirSync(dir), ["t.mp3"]);
-    assert.deepEqual(checkTracks([t], dir).map((s) => s.state), ["ok"]);
-    await assert.rejects(fetchTrack({ ...t, file: "u.mp3", sha256: "0".repeat(64) }, dir, fake), /does not match/);
-    assert.deepEqual(readdirSync(dir), ["t.mp3"], "the mismatch left nothing behind");
-    writeFileSync(path.join(dir, "t.mp3"), "changed");
-    assert.deepEqual(checkTracks([t, { ...t, file: "gone.mp3" }], dir).map((s) => s.state), ["mismatch", "missing"]);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
 
 test("pickTrack: --music as a path or a name in music/, else the configured one, else the first by name", () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "croclipper-test-"));

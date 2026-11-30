@@ -37,7 +37,7 @@
   "montage": {
     "top": 10,
     "maxSeconds": 60,
-    "music": "smash-it.mp3",
+    "music": "",
     "musicGainDb": -7,
     "shot": { "preSeconds": 0.65, "postSeconds": 0.4 }
   },

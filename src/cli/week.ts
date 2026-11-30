@@ -2,7 +2,7 @@
 // library/montage/<yyyy>-W<ww>.mp4, the week's top highlights cut to the shots around their kills
 // on the music's beat (PLAN.md §6, best of the week). No week: the most recent one with a
 // highlight. --dry-run prints the plan and writes nothing; --json prints one JSON line instead.
-// Exit 2: nothing to make (fewer than 2 clips) or no track (pnpm music fetches the defaults).
+// Exit 2: nothing to make (fewer than 2 clips) or no track (an audio file in music/).
 import path from "node:path";
 import { fmtMb, makeWeek, parseWeekArgs, planWeek, WeekRefusal, type WeekPlan } from "../week/index.ts";
 
@@ -30,11 +30,9 @@ function main(): number {
     const plan = planWeek(a);
     const { internal: _x, ...pub } = plan;
     const say = a.json ? () => {} : (s: string) => console.log(s);
-    const credit = () => (plan.track ? (plan.credit ? `  credit (required wherever it is posted): ${plan.credit}` : `  no credit known for ${path.basename(plan.track.file)}`) : "  music: none");
     if (a.dryRun) {
       if (a.json) { console.log(JSON.stringify({ dryRun: true, ...pub })); return 0; }
       printPlan(pub, say);
-      say(credit());
       say(`  would write ${plan.path}`);
       return 0;
     }
@@ -48,7 +46,6 @@ function main(): number {
     say(`  ${fmtMb(r.bytes)}, ${r.seconds.toFixed(2)} s, ${r.shots.length} shots`);
     say(`  clips in play order: ${r.clips.map((c) => c.no ?? "?").join(", ")}`);
     say(r.track ? `  music: ${path.basename(r.track.file)}, ${r.track.bpm.toFixed(2)} BPM from ${r.track.start.toFixed(2)} s` : "  music: none");
-    say(credit());
     say(`  caption: ${r.caption.replaceAll("\n", " / ")}`);
     return 0;
   } catch (e) {

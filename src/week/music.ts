@@ -1,66 +1,15 @@
-// The fragmovie's music (PLAN.md §6, best of the week): the tracked manifest music.json, the
-// downloads into music/ (gitignored, never committed), which track a run uses, and the cached beat
-// analysis next to each track (music/<file>.beats.json).
+// The fragmovie's music (PLAN.md §6, best of the week): the user's own audio files in music/
+// (gitignored, never committed), which track a run uses, and the cached beat analysis next to each
+// track (music/<file>.beats.json).
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ROOT } from "../config.ts";
 import { postFfmpeg } from "../post/ffmpeg.ts";
 import { analyse, ANALYSIS_VERSION, ENERGY_STEP, envelope, HOP, SR, type Analysis, type Envelope } from "./beats.ts";
 
 export const MUSIC_DIR = path.join(ROOT, "music");
-export const MANIFEST = path.join(ROOT, "music.json");
 export const AUDIO_EXT = new Set([".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".opus"]);
-
-export type Track = { file: string; url: string; sha256: string; bpm: number; title: string; artist: string; license: string; credit: string };
-
-export function loadManifest(file = MANIFEST): Track[] {
-  if (!existsSync(file)) return [];
-  const raw = JSON.parse(readFileSync(file, "utf8")) as { tracks?: unknown };
-  if (!Array.isArray(raw.tracks)) throw new Error(`${path.basename(file)}: needs a "tracks" array`);
-  return raw.tracks.map((t, i) => {
-    const o = t as Record<string, unknown>;
-    const str = (k: string) => { if (typeof o[k] !== "string" || !(o[k] as string).trim()) throw new Error(`${path.basename(file)}: track ${i + 1} needs "${k}"`); return o[k] as string; };
-    const f = str("file");
-    if (f !== path.basename(f) || !AUDIO_EXT.has(path.extname(f).toLowerCase())) throw new Error(`${path.basename(file)}: track ${i + 1} "file" must be a plain audio file name`);
-    const sha = str("sha256").toLowerCase();
-    if (!/^[0-9a-f]{64}$/.test(sha)) throw new Error(`${path.basename(file)}: ${f} sha256 must be 64 hex digits`);
-    if (!/^https:\/\//.test(str("url"))) throw new Error(`${path.basename(file)}: ${f} url must be https`);
-    if (typeof o.bpm !== "number" || !(o.bpm >= 40 && o.bpm <= 300)) throw new Error(`${path.basename(file)}: ${f} bpm must be a number in 40–300`);
-    return { file: f, url: str("url"), sha256: sha, bpm: o.bpm, title: str("title"), artist: str("artist"), license: str("license"), credit: str("credit") };
-  });
-}
-
-export const sha256Of = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
-
-export type TrackState = { track: Track; state: "ok" | "missing" | "mismatch" };
-export const checkTracks = (tracks: Track[], dir = MUSIC_DIR): TrackState[] =>
-  tracks.map((track) => {
-    const f = path.join(dir, track.file);
-    return { track, state: !existsSync(f) ? "missing" : sha256Of(f) === track.sha256 ? "ok" : "mismatch" };
-  });
-
-/**
- * Downloads one track to a temp name in `dir`, checks its sha256 and only then renames it into
- * place; a mismatch is deleted and thrown. `get` is fetch (a stand-in in the tests).
- */
-export async function fetchTrack(t: Track, dir = MUSIC_DIR, get: typeof fetch = fetch): Promise<void> {
-  mkdirSync(dir, { recursive: true });
-  const dest = path.join(dir, t.file);
-  const tmp = `${dest}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
-  try {
-    const res = await get(t.url, { headers: { "user-agent": "croclipper (music fetch)" } });
-    if (!res.ok) throw new Error(`${t.file}: HTTP ${res.status} from ${t.url}`);
-    const bytes = Buffer.from(await res.arrayBuffer());
-    const sha = createHash("sha256").update(bytes).digest("hex");
-    if (sha !== t.sha256) throw new Error(`${t.file}: sha256 ${sha} does not match the manifest's ${t.sha256}; not kept`);
-    writeFileSync(tmp, bytes);
-    renameSync(tmp, dest);
-  } finally {
-    rmSync(tmp, { force: true });
-  }
-}
 
 /** The audio files in `dir`, by name. */
 export function musicFiles(dir = MUSIC_DIR): string[] {
@@ -85,10 +34,6 @@ export function pickTrack(music: string | undefined, configured: string | null, 
   const first = musicFiles(dir)[0];
   return first ? path.join(dir, first) : null;
 }
-
-/** The manifest entry for a file in music/ (by name), or undefined. */
-export const manifestEntry = (file: string, tracks: Track[]) =>
-  path.resolve(path.dirname(file)) === path.resolve(MUSIC_DIR) ? tracks.find((t) => t.file === path.basename(file)) : undefined;
 
 /** Decodes a track to mono Float32 PCM at SR (FFmpeg). Throws when it cannot be decoded. */
 export function decodeMono(file: string): Float32Array {

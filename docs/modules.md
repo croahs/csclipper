@@ -35,7 +35,6 @@ pnpm unfav <no>...
 pnpm pick <no>...              (pick for the film, as the film picker does: pnpm film masters makes these)
 pnpm unpick <no>...
 pnpm week [<yyyy-Www>] [--top <n>] [--seconds <n>] [--music <file>] [--no-music] [--dry-run] [--json]
-pnpm music [--check]           (the default tracks of music.json into music/, sha256-checked)
 pnpm trash --empty
 pnpm tidy
 pnpm unsettle <demo sha256 prefix | clip no>...
@@ -397,9 +396,7 @@ from `src/library/match-date.ts`, the rule `page.ts` inlines into the
 page. The modules: `index.ts` (ISO weeks, selection, plan, key, render),
 `edit.ts` (tick → clip seconds through `render.segments`, shots, the
 layout on the grid, frames, the cap; pure), `beats.ts` (envelope, tempo,
-phase, bar phase, start, drift; pure over PCM), `music.ts` (the
-`music.json` manifest, sha256 check and download, track choice, decode
-and the `music/<file>.beats.json` cache, validated on read: an unsound
+phase, bar phase, start, drift; pure over PCM), `music.ts` (track choice, decode and the `music/<file>.beats.json` cache, validated on read: an unsound
 one is a miss; `--dry-run` writes nothing, not even the cache). A
 track with fewer than 8 whole bars is refused (exit 1); the last shot's
 footage plays on through the hold to the bar line and the fade (a frame
@@ -414,9 +411,9 @@ parts, measured), then one x264 slow CRF 18 encode with the music
 (`atrim` from its bar line, `aloop` on a bar when too short), the
 ducking and the limiter. Reuse is the share rule: the key in the file's
 `comment` tag, nothing in `index.json`. Exit 2: fewer than 2 clips, or
-no track (`pnpm music` fetches the defaults; `--no-music` cuts on a
+no track (put an audio file in `music/`; `--no-music` cuts on a
 fixed 0.6 s grid). Measured 2026-11-11 on 2026-W46 with the bar
-grid and 0.65/0.4 s shots (1920×1080@60): Smash It (the default) 174.93
+grid and 0.65/0.4 s shots (1920×1080@60): Smash It (then the default track) 174.93
 BPM from 65.86 s in the track, 52.13 s, 10 clips, 30 shots, 36 kills
 (41 a minute), one merged shot (#251), 76 s to cut and encode, 124.4
 MB; WOAH 52.12 s, 10 clips, 30 shots, 41 kills a minute; Slam (136
@@ -670,7 +667,7 @@ the spectated player (docs/spikes.md, M0.2 open items).
 
 | Path | What |
 |---|---|
-| `config.json` | render settings: `hud` (`full` default = in-play HUD, `bare` = crosshair and killfeed only), output `width`×`height` (default 1920×1080, 16:9, whatever the player's own `cs2_video.txt` says), `aspect`, `fps` (60), HLAE's intermediate `captureCrf`, final `crf`, `fadeSeconds`; `ingest.keepOriginals` (default false: the file a demo arrived in is deleted once the store holds it); `montage` for `pnpm week`: `top` (10), `maxSeconds` (60, the video's cap), `music` (`smash-it.mp3`, the default track, a file name in `music/`), `musicGainDb` (-7, the music up front), `shot` (`preSeconds` 0.65 and `postSeconds` 0.4 around each kill); `post.audio` (`raw` default, `even`) and `share.audio` (`even` default, `raw`); `vertical` (`width`, `height`, `crf`) for `pnpm vertical`; `cut.crf` (18) for `pnpm cut`; `film` for `pnpm film`: `top` (20, highlights per player), `minScore` (40, a highlight's film score must reach it; absent: 0), `bloopersTop` (5), `masterHandleSeconds` (2) and `masterCaptureCrf` (8) for `pnpm film masters`, `bloopers` (`minScore` 50 and the detector thresholds; Bloopers above); the even-sound chain's `audio` parameters (`thresholdDb`, `ratio`, `attackMs`, `releaseMs`, `makeupDb`, `limitDb`; Even sound above) |
+| `config.json` | render settings: `hud` (`full` default = in-play HUD, `bare` = crosshair and killfeed only), output `width`×`height` (default 1920×1080, 16:9, whatever the player's own `cs2_video.txt` says), `aspect`, `fps` (60), HLAE's intermediate `captureCrf`, final `crf`, `fadeSeconds`; `ingest.keepOriginals` (default false: the file a demo arrived in is deleted once the store holds it); `montage` for `pnpm week`: `top` (10), `maxSeconds` (60, the video's cap), `music` (empty: the first audio file by name in `music/`; or one file name there), `musicGainDb` (-7, the music up front), `shot` (`preSeconds` 0.65 and `postSeconds` 0.4 around each kill); `post.audio` (`raw` default, `even`) and `share.audio` (`even` default, `raw`); `vertical` (`width`, `height`, `crf`) for `pnpm vertical`; `cut.crf` (18) for `pnpm cut`; `film` for `pnpm film`: `top` (20, highlights per player), `minScore` (40, a highlight's film score must reach it; absent: 0), `bloopersTop` (5), `masterHandleSeconds` (2) and `masterCaptureCrf` (8) for `pnpm film masters`, `bloopers` (`minScore` 50 and the detector thresholds; Bloopers above); the even-sound chain's `audio` parameters (`thresholdDb`, `ratio`, `attackMs`, `releaseMs`, `makeupDb`, `limitDb`; Even sound above) |
 | `.env` | identities and tool paths, and the optional film roster `FILM_STEAM_ID64S` (`.env.example`; `pnpm prep` fills it; M0.2 setup in `docs/spikes.md`) |
 | `src/cli/setup.ts` | `pnpm prep` / `pnpm check`: tool pins with their sha256, Steam and CS2 lookup, the requirement report |
 | `docs/m6-mm-fetch.md` | the execution plan for M6 (matchmaking demos fetched through a CS2 launch, no login): phases, agents, gate, tests |
@@ -688,9 +685,8 @@ the spectated player (docs/spikes.md, M0.2 open items).
 | `src/library/stars.ts`, `facets.ts`, `hash.ts`, `match-date.ts` | the stars and film-picks files; the feat, weapon and player filters' derivation (blooper kinds as feats); the `#clip=<no>&t=<s>` parser (its source is inlined into the page); the one rule that dates a clip's match (page, `pnpm week`, death map) |
 | `src/share/` | derived copies of a library clip, none of them in `index.json`: `index.ts` share, `vertical.ts`, `cut.ts`, `caption.ts` |
 | `library/vr/`, `src/share/vr.ts`, `spikes/vr-clips.ts` | VR copies (side-by-side stereo, `<no>-<slug>_sbs.mp4`); their reader for the page and the reveal route; the spike script that makes them |
-| `src/week/` | `pnpm week`, the fragmovie: `index.ts` ISO weeks, selection, plan, key and render; `edit.ts` shots and their layout on the beat grid; `beats.ts` the beat analysis; `music.ts` the manifest, downloads, track choice and the analysis cache |
-| `music.json` | the default tracks for `pnpm week` (tracked): file, url, sha256, BPM, title, artist, licence, credit |
-| `music/` | the tracks (`pnpm music` fetches the defaults; any audio file dropped here works) and their `<file>.beats.json` caches; gitignored, music is never committed |
+| `src/week/` | `pnpm week`, the fragmovie: `index.ts` ISO weeks, selection, plan, key and render; `edit.ts` shots and their layout on the beat grid; `beats.ts` the beat analysis; `music.ts` track choice and the analysis cache |
+| `music/` | the user's own tracks (any audio file) and their `<file>.beats.json` caches; gitignored, music is never committed |
 | `src/deathmap/` | `pnpm deathmap`: `index.ts` data and writer, `view.ts` filter/clusters/summary shared with the page, `page.html` template → `library/deaths.html` |
 | `demos/` | `inbox/` (drop here), `store/<sha256>.dem` (ingested demos, the only copy by default), `ingested/` (the archives demos arrived in, only with `config.json` → `ingest.keepOriginals`), `rejected/` (with `.reason.txt`) |
 | `state/demos.json`, `state/queue.json`, `state/sources/<name>.json` | demo registry (paths relative to the repo, State paths below); job ledger; each source's progress |

@@ -245,7 +245,7 @@ export function loadFilm(file = path.join(ROOT, "config.json")): FilmSettings {
 export type MontageSettings = { top: number; maxSeconds: number; music: string | null; musicGainDb: number; shot: { preSeconds: number; postSeconds: number } };
 export function loadMontage(file = path.join(ROOT, "config.json")): MontageSettings {
   const m = JSON.parse(readFileSync(file, "utf8")).montage ?? {};
-  const top = m.top ?? 10, max = m.maxSeconds ?? 60, gain = m.musicGainDb ?? -7, music = m.music ?? "smash-it.mp3";
+  const top = m.top ?? 10, max = m.maxSeconds ?? 60, gain = m.musicGainDb ?? -7, music = m.music ?? "";
   const pre = m.shot?.preSeconds ?? 0.65, post = m.shot?.postSeconds ?? 0.4;
   if (!Number.isInteger(top) || top < 2) throw new Error("config.json montage.top must be a whole number >= 2");
   if (typeof max !== "number" || !(max >= 10)) throw new Error("config.json montage.maxSeconds must be a number of seconds >= 10");

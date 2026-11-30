@@ -441,24 +441,15 @@ FFmpeg only:
     one run); over it, whole clips are dropped from the low-score end
     and named, never the best three; if those alone are longer,
     nothing is shortened and the run says it exceeds the cap.
-  - Music is the spine. `music.json` (tracked) lists the default
-    tracks with url, sha256, BPM, licence and credit; `pnpm music`
-    downloads the missing ones into `music/` (gitignored: music is
-    never committed), each checked against its sha256 (temp, then
-    rename; a mismatch is deleted and reported); `--check` only
-    reports. The three defaults are CC BY 4.0 by Shane Ivers
-    (silvermansound.com, verified 2026-11-11): Smash It and WOAH
-    (175 BPM), Slam (136: the publisher lists 138, the file measures
-    136.0 with and without a prior; `music.json` says both). The
-    track: `--music`
-    (a path or a name in `music/`), else `montage.music`
-    (`smash-it.mp3`), else the first audio file by name in `music/`
-    (any file dropped there works without a manifest entry); none:
-    refused (exit 2), naming `pnpm music`. `--no-music`: the same cut
-    on a fixed 0.6 s grid (bar 2.4 s), game sound only. CC BY requires
-    the credit wherever the video is posted, so a manifest track's
-    `credit` is in the output, the `--json` result and the caption; a
-    track without one prints "no credit known for <file>".
+  - Music is the spine, and it is the user's own: no tracks ship or
+    are downloaded (Peder, 2026-11-30: the tool does not pick a music
+    source). Audio files go in `music/` (gitignored: music is never
+    committed); the BPM comes from the beat analysis. The track:
+    `--music` (a path or a name in `music/`), else `montage.music`
+    (empty by default), else the first audio file by name in `music/`;
+    none: refused (exit 2). `--no-music`: the same cut on a fixed 0.6 s
+    grid (bar 2.4 s), game sound only. Licence and credit for a track
+    are the user's to handle; the caption carries none.
   - Beats (`src/week/beats.ts`, pure, no dependencies): FFmpeg decodes
     the track to mono 22.05 kHz PCM; the onset envelope is log-energy
     flux in an 11.6 ms trailing window every 2.9 ms, the low band
@@ -778,8 +769,7 @@ croclipper/
   src/library/  index writer, static page template, stars, filters, the match-date rule
   src/share/    derived copies of a clip: share, vertical, cut
   src/week/     best of the week (the fragmovie: selection, shots, beats, music)
-  music.json    the default tracks for pnpm week (url, sha256, BPM, licence, credit)
-  music/        the downloaded tracks and their beat caches (gitignored)
+  music/        the user's tracks and their beat caches (gitignored)
   src/deathmap/ the death map page
   demos/inbox/  you drop demos here
   state/        per-demo parse + moments (gitignored)

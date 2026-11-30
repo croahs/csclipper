@@ -13,7 +13,7 @@ import { clipDate, matchDateOf, readMatchDates } from "../library/match-date.ts"
 import { decodeProblems, ff, probe } from "../post/ffmpeg.ts";
 import { planTrack, unitBeats, type MusicPlan } from "./beats.ts";
 import { buildShots, fastRanges, fitCap, killVideoTime, tickSeconds, toFrames, type ClipCut, type FramePlan, type Grid, type Segment, type ShotRules } from "./edit.ts";
-import { loadManifest, manifestEntry, pickTrack, trackAnalysis } from "./music.ts";
+import { pickTrack, trackAnalysis } from "./music.ts";
 
 export const MONTAGE_DIR = path.join(LIBRARY_DIR, "montage");
 /** Bumped when the picture or sound recipe changes, so an older montage is made again. 2: the fragmovie. */
@@ -175,7 +175,7 @@ export function montageKey(k: KeyInput): string {
   return createHash("sha256").update(s).digest("hex").slice(0, 16);
 }
 
-export const weekCaption = (w: IsoWeek, n: number, credit: string | null) => `Best of week ${w.week} · ${n} clips #CS2${credit ? `\n${credit}` : ""}`;
+export const weekCaption = (w: IsoWeek, n: number) => `Best of week ${w.week} · ${n} clips #CS2`;
 
 // --- arguments (pure) -------------------------------------------------------------------
 
@@ -248,13 +248,13 @@ export type PlanShot = {
 };
 export type TrackInfo = {
   file: string; bpm: number; phase: number; start: number; unitBeats: number; unitSeconds: number; barSeconds: number;
-  loopSeconds: number | null; refit: boolean; refitRejected: boolean; driftMs: MusicPlan["driftMs"]; credit: string | null; analysisCached: boolean;
+  loopSeconds: number | null; refit: boolean; refitRejected: boolean; driftMs: MusicPlan["driftMs"]; analysisCached: boolean;
 };
 export type WeekPlan = {
   week: string; range: string; path: string; seconds: number; width: number; height: number; fps: number;
   maxSeconds: number; overCap: boolean; card: number; closeAt: number;
   clips: PlayItem[]; dropped: PlayItem[]; skipped: Skip[]; shots: PlanShot[];
-  track: TrackInfo | null; musicGainDb: number; credit: string | null; caption: string; key: string;
+  track: TrackInfo | null; musicGainDb: number; caption: string; key: string;
 };
 export type WeekResult = WeekPlan & { bytes: number; reused: boolean; encodeSeconds: number };
 type Internal = { sources: string[]; audio: boolean[]; frames: FramePlan; labels: (string | null)[]; trackPath: string | null };
@@ -283,16 +283,14 @@ export function planWeek(a: WeekArgs, cfg: MontageSettings = loadMontage()): Wee
   // The track and its grid. The length depends on the grid and the grid's fit on the length, so
   // the cut is laid out on the whole-file grid, the track planned for that length, and the cut
   // laid out again on the grid used (the lengths differ by a frame or two at most).
-  const tracks = loadManifest();
   let trackPath: string | null = null, track: TrackInfo | null = null;
   let grid = NO_MUSIC_GRID;
   let fit = fitCap(usable.map((u) => u.cut), grid, maxSeconds);
   if (!a.noMusic) {
     trackPath = pickTrack(a.music, cfg.music);
-    if (!trackPath) throw new WeekRefusal("no music track: music/ is empty. pnpm music downloads the default tracks (or use --music <file>, or --no-music)");
-    const entry = manifestEntry(trackPath, tracks);
+    if (!trackPath) throw new WeekRefusal("no music track: music/ is empty. Put an audio file you may use there (or use --music <file>, or --no-music)");
     // A dry run analyses in memory only: it writes nothing, not even the beats cache.
-    const { analysis, env, cached } = trackAnalysis(trackPath, entry?.bpm ?? null, !a.dryRun);
+    const { analysis, env, cached } = trackAnalysis(trackPath, null, !a.dryRun);
     const gridOf = (bpm: number) => { const beat = 60 / bpm, n = unitBeats(beat); return { grid: { unit: n * beat, bar: 4 * beat }, n }; };
     fit = fitCap(usable.map((u) => u.cut), gridOf(analysis.bpm).grid, maxSeconds);
     let mp = planTrack(env, analysis, fit.timeline.total);
@@ -305,7 +303,7 @@ export function planWeek(a: WeekArgs, cfg: MontageSettings = loadMontage()): Wee
     grid = g.grid;
     track = {
       file: trackPath, bpm: mp.bpm, phase: mp.phase, start: mp.start, unitBeats: g.n, unitSeconds: grid.unit, barSeconds: grid.bar,
-      loopSeconds: mp.loopSeconds, refit: mp.refit, refitRejected: mp.refitRejected, driftMs: mp.driftMs, credit: entry?.credit ?? null, analysisCached: cached,
+      loopSeconds: mp.loopSeconds, refit: mp.refit, refitRejected: mp.refitRejected, driftMs: mp.driftMs, analysisCached: cached,
     };
   }
   const tl = fit.timeline;
@@ -323,7 +321,6 @@ export function planWeek(a: WeekArgs, cfg: MontageSettings = loadMontage()): Wee
   }));
   const kept = usable.filter((u) => keptIdx.has(u.cut.clip));
   const st = (f: string) => statSync(f);
-  const credit = track ? track.credit : null;
   const key = montageKey({
     week,
     clips: kept.map((u) => ({ id: u.e.id, bytes: st(u.file).size, mtimeMs: st(u.file).mtimeMs })),
@@ -335,7 +332,7 @@ export function planWeek(a: WeekArgs, cfg: MontageSettings = loadMontage()): Wee
     week: weekLabel(week), range: rangeLabel(week), path: montagePath(week), seconds: frames.total, width, height, fps,
     maxSeconds, overCap: fit.over, card: frames.cardFrames / fps, closeAt: tl.closeAt,
     clips: kept.map(item), dropped: usable.filter((u) => !keptIdx.has(u.cut.clip)).map(item), skipped: sel.skipped, shots,
-    track, musicGainDb: cfg.musicGainDb, credit, caption: weekCaption(week, kept.length, credit), key,
+    track, musicGainDb: cfg.musicGainDb, caption: weekCaption(week, kept.length), key,
     internal: { sources: usable.map((u) => u.file), audio: usable.map((u) => u.audio), frames, labels, trackPath },
   };
 }
