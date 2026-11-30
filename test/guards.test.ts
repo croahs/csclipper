@@ -97,6 +97,12 @@ test("guard: passes on the render account with nothing running; refuses under FA
     // The other guards are untouched: the wrong account refuses before any FACEIT probe.
     restore(); fakeWorld(t, { loggedIn: "999", images: ["faceitclient.exe"] });
     assert.throws(() => guard(ids), /not RENDER_STEAM_ID64/);
+    // The main account logged in refuses while RENDER_STEAM_ID64 names another account...
+    restore(); fakeWorld(t, { loggedIn: "1" });
+    assert.throws(() => guard(ids), /not RENDER_STEAM_ID64/);
+    // ...and passes when the user named the main account as the render account (their opt-in).
+    restore(); fakeWorld(t, { loggedIn: "1" });
+    assert.doesNotThrow(() => guard({ ...ids, renderAccount: ids.pov }));
   } finally { restore(); }
 });
 

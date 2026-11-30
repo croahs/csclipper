@@ -184,7 +184,7 @@ async function fillEnv(env: EnvFile, found: { cs2?: string }) {
       if (!env.values.RENDER_STEAM_ID64) {
         const active = activeSteamId64();
         const dflt = active && active !== "0" && active !== env.values.STEAM_ID64 ? active : undefined;
-        console.log("\nThe render account: a second Steam account, never your main. CS2 is launched on it with HLAE while clips render (README, Why a second Steam account).");
+        console.log("\nThe render account: CS2 is launched on it with HLAE while clips render. A second Steam account is strongly suggested; your main works too, at your own risk (README, Why a second Steam account).");
         const id = await ask(`RENDER_STEAM_ID64 (17 digits or profile link${dflt ? "; Enter = the account logged in to Steam right now" : "; Enter to skip"}): `, dflt);
         if (id) set("RENDER_STEAM_ID64", id, dflt && id === dflt ? "the account logged in now" : "typed");
       }
@@ -301,7 +301,7 @@ function report(env: EnvFile, found: { steam?: string; cs2?: string }): Row[] {
     if (k === "STEAM_ID64" || k === "RENDER_STEAM_ID64") (isSteamId64(v) ? ok : missing)(`.env ${k} ${isSteamId64(v) ? "set" : "is not a bare 17-digit SteamID64"}`);
     else (existsSync(v) ? ok : missing)(`.env ${k} ${existsSync(v) ? "set, file exists" : `points at a missing file: ${v}`}`);
   }
-  if (ids.pov && ids.pov === ids.render) missing(".env STEAM_ID64 and RENDER_STEAM_ID64 are the same account; rendering on the main account is refused (README, Why a second Steam account)");
+  if (ids.pov && ids.pov === ids.render) warn(".env STEAM_ID64 and RENDER_STEAM_ID64 are the same account: clips render on your main account, at your own risk (README, Why a second Steam account)");
   for (const k of OPTIONAL_KEYS) info(`.env ${k} ${env.values[k] ? "set" : "not set (optional)"}`);
 
   const hlae = effectiveHlae(env);
@@ -337,7 +337,7 @@ function report(env: EnvFile, found: { steam?: string; cs2?: string }): Row[] {
   if (active === undefined) warn("could not read the logged-in Steam user from the registry");
   else if (active === "0") warn("nobody is logged in to Steam; log in with the render account before pnpm go");
   else if (ids.render && active === ids.render) ok("Steam is logged in with the render account");
-  else if (ids.pov && active === ids.pov) warn("Steam is logged in with your main account; rendering refuses until the render account is logged in");
+  else if (ids.pov && active === ids.pov) warn("Steam is logged in with your main account; rendering refuses until the account RENDER_STEAM_ID64 names is logged in");
   else warn("Steam is logged in with an account that is neither STEAM_ID64 nor RENDER_STEAM_ID64");
   for (const img of ["cs2.exe", "HLAE.exe"]) if (imageRunning(img)) warn(`${img} is running; close it before pnpm go`);
 

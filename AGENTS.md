@@ -46,10 +46,12 @@ the picked clips, an explicit naming as the re-render rule below asks.
   worked, goes in `docs/spikes.md`. A gate that fails is written up as a
   failure, not retried silently with a different approach.
 - Renders run on Peder's alt Steam account only, never his main. The
-  alt's SteamID64 is `RENDER_STEAM_ID64` in `.env`; the controller reads
+  tool itself only strongly suggests a second account (Peder,
+  2026-11-30): `RENDER_STEAM_ID64` naming the main account is a user's
+  own opt-in, which `pnpm check` warns about. The controller reads
   the logged-in Steam user from the registry
   (`HKCU\Software\Valve\Steam\ActiveProcess\ActiveUser`) and refuses
-  to launch on any other account, when CS2 is already running, while
+  to launch on any account but `RENDER_STEAM_ID64`, when CS2 is already running, while
   the FACEIT client's anti-cheat runs (it stops HLAE from creating
   cs2.exe, 2026-10-25), or without `-insecure`. HLAE is started only by the controller, which
   kills the game process when the job ends. The fetch launch (`pnpm

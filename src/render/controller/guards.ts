@@ -1,5 +1,6 @@
-// Hard guards (AGENTS.md): render only on the alt account, never with a CS2 or
-// HLAE already running, never under FACEIT anti-cheat, one controller at a time.
+// Hard guards (AGENTS.md): render only on the account RENDER_STEAM_ID64 names (a second account
+// is strongly suggested; naming the main account there is the user's own opt-in), never with a CS2
+// or HLAE already running, never under FACEIT anti-cheat, one controller at a time.
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -53,10 +54,8 @@ export function faceitRefusal(): Refusal | undefined {
 
 export function guard(ids: Identities) {
   const want = accountId(ids.renderAccount);
-  const main = accountId(ids.pov);
   const have = activeSteamAccountId();
   if (have === "0") throw new Refusal("refusing: no Steam user logged in");
-  if (have === main || want === main) throw new Refusal("refusing: never render on the main account");
   if (have !== want) throw new Refusal("refusing: logged-in Steam account is not RENDER_STEAM_ID64");
   imageStoppedOrThrow("cs2.exe", "CS2");
   imageStoppedOrThrow("HLAE.exe", "HLAE");

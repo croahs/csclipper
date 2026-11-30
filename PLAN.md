@@ -858,9 +858,12 @@ Playwright driving the user's own Chrome or Edge profile.
 
 Decisions:
 
-- The alt-account rule stays for everyone: `RENDER_STEAM_ID64` must be
-  a second Steam account, logged in while clips render. A free account
-  with CS2 added is enough. The ban guard is not softened for strangers.
+- A second Steam account is strongly suggested, not enforced (Peder,
+  2026-11-30): `RENDER_STEAM_ID64` names the account that must be logged
+  in while clips render, and naming the main account there is the user's
+  own opt-in (`pnpm check` warns). The other ban guards (`-insecure`,
+  no server connection, no launch while CS2, HLAE or the FACEIT
+  anti-cheat runs) are not softened.
 - The folders source is the documented way to get FACEIT demos: click
   "Watch demo" in the FACEIT client or the match room, the file lands
   in CS2's `game/csgo/` or in Downloads, `pnpm grab` copies it into the

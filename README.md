@@ -17,7 +17,7 @@ version.
 ## You need
 
 - Windows 11 with Steam and Counter-Strike 2 installed.
-- A second Steam account to render on. [Why](#why-a-second-steam-account).
+- A second Steam account to render on, strongly suggested. [Why](#why-a-second-steam-account).
 - Node 22 or newer, pnpm and git. (Node from nodejs.org; then
   `corepack enable` gives you pnpm.)
 - The final encode is H.265 (x265) on the CPU, about 5x slower than real time. It runs in the background behind the CS2 launches, which never wait for it, so the game is done early and the last encodes finish afterwards.
@@ -112,14 +112,30 @@ fast-forward, fades or text, captured near-lossless.
 
 ## Why a second Steam account
 
-HLAE injects into the game to drive the camera and record. Renders always
-launch with `-insecure` and never connect to a server, but an account that
-reaches a secure server with HLAE loaded can be banned. So the tool only
-ever launches CS2 on the account named `RENDER_STEAM_ID64`, refuses to
-launch on your main account, refuses while CS2 is already running, and
-kills the game process when the job ends. A free Steam account with CS2
-added to its library is enough: it shares this PC's CS2 install. While
-clips render you cannot be playing on your main account.
+HLAE injects into the game to drive the camera and record. VAC bans come
+from HLAE being loaded while the game is on a VAC-secured server. What
+csclipper does so that never happens:
+
+- Every CS2 launch has `-insecure`, which switches VAC off and makes
+  joining a secured server impossible. A launch without it is refused
+  in code.
+- A render only plays a demo file (`+playdemo`). Nothing connects to a
+  server, not even a fetch launch, which only downloads a demo.
+- HLAE is started by csclipper alone, never injected into a game you are
+  playing: launching is refused while CS2 or HLAE is already running,
+  and while the FACEIT client's anti-cheat runs.
+- The game is launched only on the account `RENDER_STEAM_ID64` names,
+  checked against the logged-in Steam user, and is killed when the job
+  ends, so a clean game is what you start next.
+
+We know of no ban from this, and HLAE has been used for CS movies for
+fifteen years. But a VAC ban is permanent and Valve does not explain its
+decisions, so a second account is strongly suggested: a free Steam
+account with CS2 added to its library is enough, and it shares this PC's
+CS2 install. To render on your main account anyway, set
+`RENDER_STEAM_ID64` to the same SteamID64 as `STEAM_ID64`; `pnpm check`
+then warns, and the risk is yours. Either way, while clips render you
+cannot be playing.
 
 ## When something breaks
 

@@ -30,6 +30,8 @@ test("roster: a malformed entry or the render account refuses, naming the positi
     assert.throws(() => parseRoster(MAIN, RENDER, `${A},${bad}`), (e: Error) => e instanceof Refusal && /entry 2 is not a SteamID64/.test(e.message) && !e.message.includes(bad));
   }
   assert.throws(() => parseRoster(MAIN, RENDER, `${RENDER}`), (e: Error) => e instanceof Refusal && /RENDER_STEAM_ID64/.test(e.message) && !e.message.includes(RENDER));
+  // Rendering on the main account: the main account in the list is a duplicate, not a refusal.
+  assert.deepEqual(parseRoster(MAIN, MAIN, `${A},${MAIN}`), [MAIN, A]);
 });
 
 test("roster: loadRoster reads .env; FILM_STEAM_ID64S is optional", () => {

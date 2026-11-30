@@ -17,7 +17,7 @@ checksums before using them.
 
 - A Windows 11 PC with Steam and Counter-Strike 2 installed, the one you
   play on.
-- A second Steam account. Step 2 explains why and how.
+- A second Steam account, strongly suggested. Step 2 explains why and how.
 - Disk space: about half a gigabyte per match, for the demo and its
   clips, which stay until you delete them. 50 matches is about 25 GB.
 
@@ -72,8 +72,9 @@ game you are playing, and the game is closed when the clips are done.
 Bans happen when HLAE is loaded while connecting to a secure server,
 which this never does. But a VAC ban is permanent, Valve does not
 explain its decisions, and we are not Valve: so do not use the account
-you care about. It does need to be a different account from your main
-one; the tool refuses to run on your main account.
+you care about. If you decide to render on your main account anyway,
+give its SteamID64 for both questions in step 3; `pnpm check` warns about
+it, and the risk is yours.
 
 While clips are rendering you cannot play on your main account, since
 Steam is logged in with the second one.

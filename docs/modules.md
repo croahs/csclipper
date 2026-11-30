@@ -67,7 +67,7 @@ checked mid-take, never on a seam where the fades meet. `pnpm deaths` /
 `src/config.ts` `loadRoster` / `loadFilm`; PLAN.md §3 has the rules).
 `pnpm film` (`pnpm go --film`) films the roster: `STEAM_ID64` plus
 `.env` → `FILM_STEAM_ID64S` (SteamID64s, comma- or space-separated; the
-render account is refused). A pass ranks every roster player's moments
+render account is refused unless it is `STEAM_ID64` itself). A pass ranks every roster player's moments
 over every registered demo still on disk, settled or not, by the film
 weights (`scoring.film.json`, Film weights in `docs/scoring-notes.md`),
 and selects per player the `config.json` → `film.top` (20) best of

@@ -135,7 +135,7 @@ export async function prepareJob(o: JobInput) {
   const endTick = spec ? spec.endTick : blooper ? blooper.endTick : o.endTick!;
   if (!Number.isInteger(startTick) || !Number.isInteger(endTick) || endTick <= startTick) throw new Error("bad tick range");
   const settings = loadSettings();
-  // ids is never altered: the guards read ids.pov as the main account they refuse to launch on.
+  // ids is never altered: the guards and the look cfg read it as written in .env.
   const ids = loadIdentities();
   const pov = o.pov ?? ids.pov;
   const playerKey = povKeyFor(pov, ids.pov);

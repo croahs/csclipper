@@ -191,7 +191,7 @@ export const accountId = (steamId64: string) => (BigInt(steamId64) - STEAMID64_B
 /**
  * The film roster (pnpm go --film): STEAM_ID64 first, then FILM_STEAM_ID64S from .env (optional,
  * comma- or whitespace-separated), each a SteamID64, deduplicated. The render account in the list is
- * refused. Errors name an entry's position, never its value.
+ * refused (unless it is STEAM_ID64 itself, rendering on the main account). Errors name an entry's position, never its value.
  */
 export function loadRoster(envFile = path.join(ROOT, ".env")): string[] {
   const ids = loadIdentities(envFile);
@@ -204,7 +204,7 @@ export function parseRoster(main: string, renderAccount: string, raw: string): s
   const out = [main];
   raw.split(/[\s,]+/).filter(Boolean).forEach((v, i) => {
     if (!/^\d{17}$/.test(v) || BigInt(v) <= STEAMID64_BASE) throw new Refusal(`refusing: FILM_STEAM_ID64S entry ${i + 1} is not a SteamID64`);
-    if (v === renderAccount) throw new Refusal(`refusing: FILM_STEAM_ID64S entry ${i + 1} is RENDER_STEAM_ID64; the render account is never filmed`);
+    if (v === renderAccount && v !== main) throw new Refusal(`refusing: FILM_STEAM_ID64S entry ${i + 1} is RENDER_STEAM_ID64; the render account is never filmed`);
     if (!out.includes(v)) out.push(v);
   });
   return out;

@@ -39,8 +39,8 @@ listing new matches still goes through the main account's key.
   `qrcode-terminal` go. `globaloffensive-sharecode` stays (decoding a
   share code to match id and reservation id gives the replay file stem).
 - The fetch launch is a launch like a render launch: same guards
-  (`guard(ids)` in `src/render/controller/guards.ts`: render account
-  logged in, never the main account, no cs2.exe or HLAE.exe running),
+  (`guard(ids)` in `src/render/controller/guards.ts`: the
+  `RENDER_STEAM_ID64` account logged in, no cs2.exe or HLAE.exe running),
   same lock (`state/.render.lock`), same ownership and kill machinery
   (`src/render/controller/processes.ts`: `OwnedTree`, `killExact`,
   `snapshot`), same fail-closed cleanup (exit 3 when a game process may
@@ -307,7 +307,7 @@ to after verification, three runs, and in addition watches for 30 s after
 verification for a delayed respawn. Three snapshots are not that evidence.
 
 **Safety.** The launch is refused on anything `guard(ids)` refuses (not the
-render account, the main account, a `cs2.exe` or `HLAE.exe` running).
+`RENDER_STEAM_ID64` account, a `cs2.exe` or `HLAE.exe` running).
 `.render.lock` is taken before the guard and held until cleanup is
 verified; it is released only by the fetcher, never by `grab.ts`: today
 `grab.ts` releases `.render.lock` in its `finally` and on signals because

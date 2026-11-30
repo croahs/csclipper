@@ -2,7 +2,7 @@
 // docs/spikes.md): CS2 itself downloads a matchmaking demo from its share code, the
 // way the Watch tab does, into game/csgo/replays/. One launch per code, in order,
 // each under the full cycle a render launch has: .render.lock taken, guard(ids)
-// (render account logged in, never the main one, no cs2.exe or HLAE.exe running),
+// (the RENDER_STEAM_ID64 account logged in, no cs2.exe or HLAE.exe running),
 // cs2.exe spawned directly as this process's child (no HLAE, -insecure always),
 // the owned tree killed and verified gone (launch.ts), the lock released only then.
 //
