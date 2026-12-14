@@ -695,7 +695,7 @@ the spectated player (docs/spikes.md, M0.2 open items).
 | `src/parse/demo.ts` | per-demo extraction, cached in `state/<demo sha256>/parse.json` |
 | `src/parse/clip-facts.ts` | what one render needs: tickrate, demo hash, map, POV slot at the clip's ticks, round |
 | `src/score/index.ts` | round context (1vX), one moment per round, scoring |
-| `src/clip/` | clip specs (`index.ts`: boundaries, merge, action windows, id, title); `moments.ts` writes `moments.json` / `moments.txt` |
+| `src/clip/` | clip specs (`index.ts`: boundaries, action windows, id, title); `moments.ts` writes `moments.json` / `moments.txt` |
 | `src/render/controller/` | `index.ts` state machine, `guards.ts`, `processes.ts`, `launch.ts` (cleanup, emergency hooks, console.log reader; shared with the fetch launch), `hlae-dialog.ts` (HLAE's hidden error dialog read on a launch timeout), `cfg.ts` |
 | `src/render/capture/hlae.ts` | HLAE launch arguments and `mirv_streams` lines |
 | `src/post/` | trim and fade (`index.ts`, its graph in `postGraph`), FFmpeg probes (`ffmpeg.ts`), the even-sound chain (`audio.ts`) |

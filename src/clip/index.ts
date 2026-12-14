@@ -1,10 +1,9 @@
 // Clip specs from moments (PLAN.md §4): engagement-start lead-in, outcome-event
-// end, overlapping moments merged and never cut short, the action windows post
-// plays at normal speed (the rest is fast-forwarded), a stable id and a
-// generated title.
+// end, never cut short, the action windows post plays at normal speed (the rest
+// is fast-forwarded), a stable id and a generated title.
 import type { Death, ParsedDemo, Round } from "../parse/demo.ts";
 import { clipId } from "../library/index.ts";
-import { knifeKills, scoreMoment, teamplay, weaponClass, type Clutch, type Moment, type Teamplay, type Weights } from "../score/index.ts";
+import { knifeKills, teamplay, weaponClass, type Clutch, type Moment, type Teamplay, type Weights } from "../score/index.ts";
 import type { ClipRules } from "../config.ts";
 
 const ENGAGE_WINDOW_S = 5; // engagement signals this far before the first kill
@@ -77,7 +76,7 @@ function title(map: string, round: number, kills: Death[], clutch?: Clutch): str
   return `${map} · R${round} · ${what}${c}`;
 }
 
-/** Boundaries for one moment, before merging; outcome: the tick of what resolves it. */
+/** Boundaries for one moment; outcome: the tick of what resolves it. */
 function bounds(p: ParsedDemo, r: Round, m: Moment, rules: ClipRules): { start: number; end: number; outcome: number; engage: number } {
   const t = p.demo.tickrate;
   const me = p.identity.steamid;
@@ -148,45 +147,27 @@ export function actionWindows(p: ParsedDemo, round: number, start: number, end: 
  * title leads with the player's name as the demo has it (`<name> · <map> · R<round> · …`).
  */
 export function clipSpecs(p: ParsedDemo, ms: Moment[], w: Weights, rules: ClipRules, povKey?: string): ClipSpec[] {
-  const t = p.demo.tickrate;
-  type Draft = { round: number; kills: Death[]; clutch?: Clutch; roundWon: boolean; start: number; end: number; outcomes: number[]; tails: ActionWindow[] };
-  const drafts: Draft[] = ms.map((m) => {
+  // One moment per round (moments()), so clips never overlap; a moment is never cut short (PLAN.md §4),
+  // post fast-forwards the stretches without action.
+  const specs = ms.map((m) => {
     const b = bounds(p, p.rounds.find((r) => r.n === m.round)!, m, rules);
     const last = m.kills[m.kills.length - 1].tick;
     // The lead-in (span start to the engagement) and the tail after the last kill always play in full,
     // even when other actions or a later clutch outcome sit around them.
-    const tails = [{ startTick: b.start, endTick: b.engage }, { startTick: last, endTick: Math.round(last + rules.tailSeconds * p.demo.tickrate) }];
-    return { round: m.round, kills: m.kills, clutch: m.clutch, roundWon: m.roundWon, start: b.start, end: b.end, outcomes: [b.outcome], tails };
-  });
-  // Merge overlapping drafts of the same round.
-  drafts.sort((a, b) => a.round - b.round || a.start - b.start);
-  const merged: Draft[] = [];
-  for (const d of drafts) {
-    const prev = merged[merged.length - 1];
-    if (prev && prev.round === d.round && d.start <= prev.end) {
-      prev.kills = [...prev.kills, ...d.kills].sort((a, b) => a.tick - b.tick);
-      prev.clutch = prev.clutch ?? d.clutch;
-      prev.end = Math.max(prev.end, d.end);
-      prev.outcomes = [...prev.outcomes, ...d.outcomes];
-      prev.tails = [...prev.tails, ...d.tails];
-    } else merged.push({ ...d, kills: [...d.kills] });
-  }
-  // No cap: a moment is never cut short (PLAN.md §4); post fast-forwards the stretches without action.
-  const specs = merged.map((d) => {
-    const s = scoreMoment(p, d.kills, d.clutch, d.roundWon, w);
+    const keep = [{ startTick: b.start, endTick: b.engage }, { startTick: last, endTick: Math.round(last + rules.tailSeconds * p.demo.tickrate) }];
     return {
-      id: clipId(p.demo.sha256, d.round, d.start, d.end, povKey),
+      id: clipId(p.demo.sha256, m.round, b.start, b.end, povKey),
       rank: 0,
-      title: (povKey ? `${p.identity.name} · ` : "") + title(p.demo.map, d.round, d.kills, d.clutch),
-      round: d.round, startTick: d.start, endTick: d.end,
-      score: s.score, breakdown: s.breakdown,
-      kills: d.kills.length, killTicks: d.kills.map((k) => k.tick),
-      weapons: [...new Set(d.kills.map((k) => weaponName(k.weapon)))],
-      flags: flagsOf(d.kills, teamplay(p, d.kills, w)),
-      ...(d.clutch ? { clutch: d.clutch } : {}),
-      ...(s.stretch ? { stretch: s.stretch } : {}),
-      aboveThreshold: s.score >= w.threshold,
-      windows: actionWindows(p, d.round, d.start, d.end, d.outcomes, d.tails),
+      title: (povKey ? `${p.identity.name} · ` : "") + title(p.demo.map, m.round, m.kills, m.clutch),
+      round: m.round, startTick: b.start, endTick: b.end,
+      score: m.score, breakdown: m.breakdown,
+      kills: m.kills.length, killTicks: m.kills.map((k) => k.tick),
+      weapons: [...new Set(m.kills.map((k) => weaponName(k.weapon)))],
+      flags: flagsOf(m.kills, teamplay(p, m.kills, w)),
+      ...(m.clutch ? { clutch: m.clutch } : {}),
+      ...(m.stretch ? { stretch: m.stretch } : {}),
+      aboveThreshold: m.score >= w.threshold,
+      windows: actionWindows(p, m.round, b.start, b.end, [b.outcome], keep),
     };
   });
   specs.sort((a, b) => b.score - a.score || a.startTick - b.startTick);
