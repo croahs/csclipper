@@ -31,7 +31,16 @@ const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? a
 
 async function main(): Promise<number> {
   quickEditOff();
-  const timeoutS = flag("--timeout") === undefined ? undefined : Number(flag("--timeout"));
+  // A value that is not a positive number would make the launch's timeout compare never fire (NaN).
+  const seconds = (name: string) => {
+    const v = flag(name);
+    if (v === undefined) return undefined;
+    const n = Number(v);
+    if (!(n > 0)) throw new Error(`${name} must be a positive number of seconds`);
+    return n;
+  };
+  const timeoutS = seconds("--timeout");
+  const testExitAfterS = seconds("--test-exit-after");
   // One batch at a time; released on any exit. A signal outside a launch ends the process so that
   // exit runs (exitOnSignal); inside one, the launch's own hook cleans up first and then exits.
   const lock = new RenderLock(path.join(STATE_DIR, ".go.lock"));
@@ -41,10 +50,9 @@ async function main(): Promise<number> {
   const sig = exitOnSignal("pnpm go");
   try {
     if (args.includes("--film") && args.includes("masters")) return await masters(timeoutS);
-    const testExit = flag("--test-exit-after");
     const { report: r, code } = await runBatch({
       dryRun: args.includes("--dry-run"), retryFailed: args.includes("--retry-failed"), repostOnly: args.includes("--repost"), settleExisting: args.includes("--settle-existing"), noReels: args.includes("--no-reels"), film: args.includes("--film"), timeoutS,
-      testExitAfterS: testExit === undefined ? undefined : Number(testExit),
+      testExitAfterS,
     });
     if (r.settledNow !== undefined) {
       console.log(args.includes("--dry-run")
