@@ -1155,7 +1155,10 @@ game wrote to `replays/`.
   parsed five of them (dust2, ancient, mirage, inferno, anubis) into
   moments tables. 0.42.3 against the 0.42.2 Windows binary was not
   compared. `DEMOPARSER_VERSION` now changes, so every cached parse and
-  track is parsed again once; render keys do not include it.
+  track is parsed again once. It is one of the tool versions in every
+  render key too, so every key changes once: a raw capture left by an
+  unfinished job is captured again, and a clip given up on gets a fresh
+  attempt budget. Clips the library holds stay held (by clip id).
 
 ## VR spike: a left and a right eye from one launch (2026-11-15)
 

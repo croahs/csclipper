@@ -770,7 +770,7 @@ the spectated player (docs/spikes.md, M0.2 open items).
   re-encodes once at crf 18 (trim and fades need a re-encode anyway).
 - **Clip id** = first 16 hex of sha256(demo sha256, round, start, end).
   A moment counts as done once `index.json` holds it (Ledger, below), with
-  any render key. The render key (settings, tool versions, look cfg hash,
+  any render key. The render key (settings, tool versions (CS2, HLAE, ffmpeg, the parser; not Node), look cfg hash,
   POV and slot) picks what an unfinished job may resume: a validated raw
   capture (`capture.json` in its work dir) with the same key is reused, so a
   failed post never costs another launch. Only `--rerender` renders a held

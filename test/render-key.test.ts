@@ -25,6 +25,9 @@ test("render keys: today's keys for fixed inputs, so held captures keep resuming
   assert.equal(reelRenderKey({ settings, versions, kind: "kills", takes, look, crosshair: "own", pov: "76561198000000001" }).renderKey, "c19b0466103aee3e");
   // node is recorded beside the key, never part of it.
   assert.equal(clipRenderKey({ ...base, versions: { ...versions, node: "v99" }, crosshair: "demo", pov: "76561198000000001" }).renderKey, "6d41eee76e33bfc3");
+  // The parser is a tool version like CS2 and HLAE: a parser bump changes every key once (docs/spikes.md, Retired).
+  assert.notEqual(clipRenderKey({ ...base, versions: { ...versions, demoparser2: "0.42.0" }, crosshair: "demo", pov: "76561198000000001" }).renderKey, "6d41eee76e33bfc3");
+  assert.notEqual(reelRenderKey({ settings, versions: { ...versions, demoparser2: "0.42.0" }, kind: "deaths", takes, look, crosshair: "demo", pov: "76561198000000001" }).renderKey, "192b700f7e7a38e1");
 });
 
 test("render keys: a post worker handed the capture's versions keys as the capture did, after Steam updated CS2", () => {
