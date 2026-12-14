@@ -810,7 +810,12 @@ the spectated player (docs/spikes.md, M0.2 open items).
   clip) wait on disk until their post has run.
   The worker only posts (every unit post-only, so a missing capture is a
   refusal, never a launch), takes no clip lock, and writes results to a
-  file; `pnpm go` alone writes the ledger. Index writes are serialised by
+  file; `pnpm go` alone writes the ledger. `pnpm go` probes the tool
+  versions once per demo, keys every unit of it with that snapshot and
+  hands it to the worker in `job.json` (`versions`), which keys with it
+  instead of probing again: a second probe can differ (Steam updated
+  CS2, the HLAE query timed out into `unknown`) and its key would find
+  no capture. Index writes are serialised by
   `state/.index.lock`. Measured on the 19-demo run of 2026-10-15 before
   this: capture 2000 s, post 1246 s (24 s per clip), post blocking the
   next launch.

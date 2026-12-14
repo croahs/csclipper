@@ -18,3 +18,12 @@ export function toolVersions(cs2Exe: string, hlaeExe: string) {
   } catch {}
   return { cs2, hlae, ffmpeg: ffmpegVersion(), demoparser2: DEMOPARSER_VERSION, node: process.version };
 }
+
+export type ToolVersions = ReturnType<typeof toolVersions>;
+
+/**
+ * The tool versions a unit's render key is made with: the snapshot it was handed (a post worker gets
+ * the one pnpm go keyed the capture with), else a probe now. A second probe can differ from the first
+ * (Steam updated CS2, or the HLAE query timed out into "unknown"), and its key finds no capture.
+ */
+export const keyVersions = (ids: { cs2Exe: string; hlaeExe: string }, snapshot?: ToolVersions): ToolVersions => snapshot ?? toolVersions(ids.cs2Exe, ids.hlaeExe);

@@ -7,14 +7,14 @@
 // renders it in the same launch as the demo's highlights.
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { loadCrosshairCutoff, loadIdentities, loadReels, loadSettings } from "../config.ts";
+import { loadCrosshairCutoff, loadIdentities, loadReels, loadSettings, type RenderSettings } from "../config.ts";
 import { weaponName } from "../clip/index.ts";
 import { matchEndTick, parseDemo, type Death, type ParsedDemo } from "../parse/demo.ts";
 import { slotOf } from "../parse/clip-facts.ts";
 import { povKills } from "../score/index.ts";
 import { MARGIN_TICKS, SETTLE_TICKS, passesMatchEnd, type TakeSpec } from "../render/controller/index.ts";
-import { CHAIN_AFTER_TICKS, FIRST_SCHEDULE, SPECTATOR_PANELS, crosshairSource, lookCfg } from "../render/controller/cfg.ts";
-import { toolVersions } from "../render/versions.ts";
+import { CHAIN_AFTER_TICKS, FIRST_SCHEDULE, SPECTATOR_PANELS, crosshairSource, lookCfg, type CrosshairSource } from "../render/controller/cfg.ts";
+import { keyVersions, type ToolVersions } from "../render/versions.ts";
 import { postReel } from "../post/index.ts";
 import { clipPath, clipTmpPath, ensureClipsDir, publish, readDeleted, readIndex } from "../library/index.ts";
 import { writeLibraryPage } from "../library/page.ts";
@@ -74,6 +74,25 @@ export function reelTakes(p: ParsedDemo, kind: ReelKind, log: (m: string) => voi
 // A deleted reel counts as held: deleting it means "never make it again".
 const heldReel = (demoSha256: string, kind: ReelKind) => [...Object.values(readIndex().clips), ...Object.values(readDeleted())].find((c) => c.kind === kind && c.demoSha256 === demoSha256);
 
+/**
+ * A reel's render inputs (recorded in its library entry) and render key. The key must stay
+ * byte-identical for the same inputs: held captures resume by it (test/render-key.test.ts).
+ * It names each take's event and slot, not its window: the capture records the ticks it
+ * covers, so a capture taken with a wider window serves a narrower one (post trims; a window the
+ * capture does not cover fails in post and is never re-launched for silently).
+ */
+export function reelRenderKey(a: { settings: RenderSettings; versions: ToolVersions; kind: ReelKind; takes: { tick: number; slot: number }[]; look: string; crosshair: CrosshairSource; pov: string }) {
+  const { settings, versions, kind, takes, look, crosshair, pov } = a;
+  const { node: _node, ...outputVersions } = versions;
+  const renderInputs = {
+    settings, versions: outputVersions, kind, takes: takes.map(({ tick, slot }) => ({ tick, slot })),
+    lookCfgSha256: createHash("sha256").update(look).digest("hex"), marginTicks: MARGIN_TICKS, settleTicks: SETTLE_TICKS, spectatorPanels: SPECTATOR_PANELS,
+    ...(crosshair === "own" ? { crosshair } : {}),
+  };
+  const renderKey = createHash("sha256").update(JSON.stringify({ ...renderInputs, pov })).digest("hex").slice(0, 16);
+  return { renderInputs, renderKey };
+}
+
 /** A reel as a render unit; undefined when the demo has nothing for it. */
 export async function prepareReel(demoArg: string, kind: ReelKind, o: Omit<JobInput, "demo"> = {}): Promise<RenderUnit | undefined> {
   const demo = path.resolve(demoArg);
@@ -85,17 +104,8 @@ export async function prepareReel(demoArg: string, kind: ReelKind, o: Omit<JobIn
   const cutoff = loadCrosshairCutoff();
   const crosshair = crosshairSource(Number(p.demo.patch), cutoff);
   const look = lookCfg(ids.cs2Exe, ids.pov, crosshair);
-  const versions = toolVersions(ids.cs2Exe, ids.hlaeExe);
-  const { node: _node, ...outputVersions } = versions;
-  // The key names each take's event and slot, not its window: the capture records the ticks it
-  // covers, so a capture taken with a wider window serves a narrower one (post trims; a window the
-  // capture does not cover fails in post and is never re-launched for silently).
-  const renderInputs = {
-    settings, versions: outputVersions, kind, takes: takes.map(({ tick, slot }) => ({ tick, slot })),
-    lookCfgSha256: createHash("sha256").update(look).digest("hex"), marginTicks: MARGIN_TICKS, settleTicks: SETTLE_TICKS, spectatorPanels: SPECTATOR_PANELS,
-    ...(crosshair === "own" ? { crosshair } : {}),
-  };
-  const renderKey = createHash("sha256").update(JSON.stringify({ ...renderInputs, pov: ids.pov })).digest("hex").slice(0, 16);
+  const versions = keyVersions(ids, o.versions);
+  const { renderInputs, renderKey } = reelRenderKey({ settings, versions, kind, takes, look, crosshair, pov: ids.pov });
   const id = createHash("sha256").update(`${p.demo.sha256}:${kind}:${takes.map((x) => x.tick).join(",")}`).digest("hex").slice(0, 16);
   const title = `${p.demo.map} · ${kind}`;
   const label = (x: ReelTake) => `R${x.round}  ${x.weapon}  ${kind === "deaths" ? "killed by" : "killed"} ${x.player}`.trim();

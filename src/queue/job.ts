@@ -11,7 +11,7 @@ import { matchEndTick, parseDemo } from "../parse/demo.ts";
 import { MARGIN_TICKS, SETTLE_TICKS, passesMatchEnd, render, validateCapture, type TakeSpec, type TickMapping } from "../render/controller/index.ts";
 import { SPECTATOR_PANELS, crosshairSource, lookCfg, type CrosshairSource } from "../render/controller/cfg.ts";
 import { RenderLock } from "../render/controller/guards.ts";
-import { toolVersions } from "../render/versions.ts";
+import { keyVersions, type ToolVersions } from "../render/versions.ts";
 import { post } from "../post/index.ts";
 import type { ClipSpec } from "../clip/index.ts";
 import type { BlooperClip } from "../film/bloopers.ts";
@@ -47,6 +47,11 @@ export type JobInput = {
    * (no action windows), its id the event's (blooperId); held as heldBlooper decides it.
    */
   blooper?: BlooperClip;
+  /**
+   * The tool versions to make the render key with, instead of probing them now: pnpm go probes once per
+   * demo and hands the post worker the same snapshot, so a unit is posted under the key it was captured with.
+   */
+  versions?: ToolVersions;
 };
 /** done: rendered now; skipped: already in the library; failed: recorded in state/failures.json. */
 /** captured: rendered and its capture recorded, post still to come (runJobs renderOnly). */
@@ -137,6 +142,23 @@ export function heldBlooper(clips: Record<string, ClipEntry>, clip: BlooperClip,
     && e.player?.key === playerKey && e.startTick < clip.endTick && clip.startTick < e.endTick);
 }
 
+/**
+ * A highlight's or blooper's render inputs (recorded in its library entry) and render key. The key
+ * must stay byte-identical for the same inputs: held captures resume by it (test/render-key.test.ts).
+ */
+export function clipRenderKey(a: { settings: RenderSettings; versions: ToolVersions; slot: number; look: string; debugCommands: string[]; crosshair: CrosshairSource; pov: string; span?: [number, number] }) {
+  const { settings, versions, slot, look, debugCommands, crosshair, pov, span } = a;
+  const { node: _node, ...outputVersions } = versions;
+  const renderInputs = { settings, versions: outputVersions, slot, lookCfgSha256: createHash("sha256").update(look).digest("hex"), marginTicks: MARGIN_TICKS, settleTicks: SETTLE_TICKS, spectatorPanels: SPECTATOR_PANELS, debugCommands,
+    // "demo" adds nothing: its look hash simply lacks the crosshair convars (they never showed for these
+    // demos, M0.2), so the key changes only by those lines. "own" changes the picture (observer crosshair 0).
+    ...(crosshair === "own" ? { crosshair } : {}) };
+  // The POV id is part of the key but never stored in the library (for STEAM_ID64 the key is the one it always was).
+  // A blooper's id does not carry its span (blooperId), so its key does: a capture of another span is never reused for it.
+  const renderKey = createHash("sha256").update(JSON.stringify({ ...renderInputs, pov, ...(span ? { span } : {}) })).digest("hex").slice(0, 16);
+  return { renderInputs, renderKey };
+}
+
 /** Everything a job decides before it may launch: facts, id, render key, library state. */
 export type PreparedJob = Awaited<ReturnType<typeof prepareJob>>;
 
@@ -167,15 +189,8 @@ export async function prepareJob(o: JobInput) {
   const cutoff = loadCrosshairCutoff();
   const crosshair = crosshairSource(facts.patch, cutoff);
   const look = lookCfg(ids.cs2Exe, ids.pov, crosshair);
-  const versions = toolVersions(ids.cs2Exe, ids.hlaeExe);
-  const { node: _node, ...outputVersions } = versions;
-  const renderInputs = { settings, versions: outputVersions, slot: facts.slot, lookCfgSha256: createHash("sha256").update(look).digest("hex"), marginTicks: MARGIN_TICKS, settleTicks: SETTLE_TICKS, spectatorPanels: SPECTATOR_PANELS, debugCommands,
-    // "demo" adds nothing: its look hash simply lacks the crosshair convars (they never showed for these
-    // demos, M0.2), so the key changes only by those lines. "own" changes the picture (observer crosshair 0).
-    ...(crosshair === "own" ? { crosshair } : {}) };
-  // The POV id is part of the key but never stored in the library (for STEAM_ID64 the key is the one it always was).
-  // A blooper's id does not carry its span (blooperId), so its key does: a capture of another span is never reused for it.
-  const renderKey = createHash("sha256").update(JSON.stringify({ ...renderInputs, pov, ...(blooper ? { span: [startTick, endTick] } : {}) })).digest("hex").slice(0, 16);
+  const versions = keyVersions(ids, o.versions);
+  const { renderInputs, renderKey } = clipRenderKey({ settings, versions, slot: facts.slot, look, debugCommands, crosshair, pov, ...(blooper ? { span: [startTick, endTick] as [number, number] } : {}) });
   /** A validated raw capture for this render key exists, so the job needs post only, no launch. */
   const hasCapture = () => !!completedCapture(id, renderKey, `${captureSize(settings).width}x${captureSize(settings).height}`, 1);
   /**

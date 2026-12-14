@@ -4,25 +4,28 @@
 // never takes the clip lock (pnpm go holds it for its launches) and never writes the ledger:
 // it writes its results to a file and pnpm go records them.
 //   tsx src/cli/post-worker.ts <job.json> <result.json>
-//   job.json: { demo, highlights: [{ id, pov: povKey }], bloopers: [{ pov: povKey, clip }], reels: ["deaths" | "kills"] }
+//   job.json: { demo, versions, highlights: [{ id, pov: povKey }], bloopers: [{ pov: povKey, clip }], reels: ["deaths" | "kills"] }
 // A highlight's or blooper's POV comes as its povKey (no SteamID in the file) and is resolved through the
 // roster (STEAM_ID64 and FILM_STEAM_ID64S); a key no longer in it fails that unit. A blooper comes
 // as the clip the batch captured (its id, span, title and score), so its render key is the capture's.
+// versions: the tool versions pnpm go made every unit's render key with; the worker keys with them
+// instead of probing again, since a second probe can differ and then finds no capture.
 import { readFileSync, writeFileSync } from "node:fs";
 import { loadIdentities, loadRoster, povKey } from "../config.ts";
 import { buildMoments } from "../clip/moments.ts";
 import type { BlooperClip } from "../film/bloopers.ts";
 import { highlightUnit, prepareJob, runJobs, type JobResult, type RenderUnit } from "../queue/job.ts";
 import { prepareReel, type ReelKind } from "../reel/index.ts";
+import type { ToolVersions } from "../render/versions.ts";
 
-type PostJob = { demo: string; highlights: { id: string; pov: string }[]; bloopers?: { pov: string; clip: BlooperClip }[]; reels: ReelKind[] };
+type PostJob = { demo: string; versions?: ToolVersions; highlights: { id: string; pov: string }[]; bloopers?: { pov: string; clip: BlooperClip }[]; reels: ReelKind[] };
 
 async function main() {
   const [jobFile, resultFile] = process.argv.slice(2);
   const job = JSON.parse(readFileSync(jobFile, "utf8")) as PostJob;
   const units: RenderUnit[] = [];
   const results: JobResult[] = [];
-  const o = { postOnly: true, inBatch: true };
+  const o = { postOnly: true, inBatch: true, versions: job.versions };
   const mainPov = loadIdentities().pov;
   // The main POV resolves without the film list, so a normal pnpm go never depends on FILM_STEAM_ID64S.
   let roster: string[] | undefined;

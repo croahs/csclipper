@@ -35,6 +35,7 @@ import { writeLibraryPage } from "../library/page.ts";
 import { filmSelection, writeFilmSelection, type SelectionDraft } from "../library/film-selection.ts";
 import { heldBlooper, heldEntry, highlightUnit, prepareJob, runJobs, unitHasCapture, type JobResult, type PreparedJob, type RenderUnit } from "./job.ts";
 import { prepareReel } from "../reel/index.ts";
+import { keyVersions, type ToolVersions } from "../render/versions.ts";
 import { sweepUnderClipLock, type Pruned } from "./prune.ts";
 
 /** Demos marked processed by pnpm go --settle-existing: sha256 → when. pnpm go skips them. */
@@ -124,7 +125,8 @@ export async function runBatch(o: BatchOptions = {}): Promise<{ report: BatchRep
   for (const w of ing.waiting) console.log(`still being written, next run: ${w}`);
 
   const batch = loadBatch();
-  const pov = loadIdentities().pov;
+  const ids = loadIdentities();
+  const pov = ids.pov;
   const queue: QueueItem[] = [];
   const demoFiles = new Map<string, string>(); // every demo this run handles (its reels too, even without highlights)
   const registry = Object.values(readRegistry()).sort((a, b) => a.addedAt.localeCompare(b.addedAt));
@@ -182,6 +184,10 @@ export async function runBatch(o: BatchOptions = {}): Promise<{ report: BatchRep
   demos: for (const [sha256, file] of demoFiles) {
     const items = queue.filter((q) => q.sha256 === sha256);
     let open = false; // a moment of this demo failed in a way the next run retries
+    // One version probe per demo: its units are keyed with it, and its post worker gets it (job.json), so a
+    // unit is posted under the key it was captured with even when a fresh probe would say otherwise.
+    let probed: ToolVersions | undefined;
+    const versions = () => (probed ??= keyVersions(ids));
     // pov: the highlight's povKey (the post worker resolves it through the roster); player: its name (--film report).
     type Ready = { unit: RenderUnit; kind: UnitKind; key: string; prevStatus?: "running" | "done" | "failed"; attempts: number; pov?: string; player?: string };
     const ready: Ready[] = [];
@@ -191,7 +197,7 @@ export async function runBatch(o: BatchOptions = {}): Promise<{ report: BatchRep
       let prep: PreparedJob;
       let done: boolean;
       try {
-        prep = await prepareJob({ demo, ...(spec ? { spec } : { blooper }), timeoutS: o.timeoutS, postOnly: o.repostOnly, inBatch: true, ...(itemPov ? { pov: itemPov } : {}) });
+        prep = await prepareJob({ demo, ...(spec ? { spec } : { blooper }), timeoutS: o.timeoutS, postOnly: o.repostOnly, inBatch: true, versions: versions(), ...(itemPov ? { pov: itemPov } : {}) });
         done = prep.inLibrary();
       } catch (e) {
         // Nothing was launched: record it and go on with the next job.
@@ -229,7 +235,7 @@ export async function runBatch(o: BatchOptions = {}): Promise<{ report: BatchRep
     for (const kind of kinds) {
       let unit: RenderUnit | undefined;
       try {
-        unit = await prepareReel(file, kind, { timeoutS: o.timeoutS, postOnly: o.repostOnly, inBatch: true });
+        unit = await prepareReel(file, kind, { timeoutS: o.timeoutS, postOnly: o.repostOnly, inBatch: true, versions: versions() });
       } catch (e) {
         const reason = (e as Error).message;
         recordFailure(`${kind}:${sha256}`, { at: new Date().toISOString(), reasons: [reason], startTick: 0, endTick: 0, demo: file });
@@ -321,7 +327,8 @@ export async function runBatch(o: BatchOptions = {}): Promise<{ report: BatchRep
     // capture runs back to back, so CS2 is done early, and the posts catch up afterwards (Peder, 2026-11-02).
     if (toPost.length) {
       const units = toPost.map((r) => ({ id: r.unit.id, title: r.unit.title, kind: r.kind, pov: r.pov, blooper: r.unit.o.blooper }));
-      posting = posting.then(() => postWorker(file, units)).then((done) => {
+      const keyedWith = versions();
+      posting = posting.then(() => postWorker(file, units, keyedWith)).then((done) => {
         let finalHere = allFinal;
         for (const r of toPost) {
           const res = done.find((d) => d.id === r.unit.id) ?? { status: "failed" as const, id: r.unit.id, title: r.unit.title, reasons: ["no result from the post worker"] };
@@ -363,16 +370,17 @@ export async function runBatch(o: BatchOptions = {}): Promise<{ report: BatchRep
  * process stays free to drive the next launch. Resolves with the worker's results; a worker
  * that dies yields failures, never a stuck batch.
  */
-function postWorker(demo: string, units: { id: string; title: string; kind: UnitKind; pov?: string; blooper?: BlooperClip }[]): Promise<JobResult[]> {
+function postWorker(demo: string, units: { id: string; title: string; kind: UnitKind; pov?: string; blooper?: BlooperClip }[], versions: ToolVersions): Promise<JobResult[]> {
   const dir = path.join(STATE_DIR, "post-jobs");
   mkdirSync(dir, { recursive: true });
   const stamp = `${Date.now()}-${process.pid}`;
   const jobFile = path.join(dir, `${stamp}.job.json`), resultFile = path.join(dir, `${stamp}.result.json`);
   // Each highlight and blooper names its POV by povKey, never by SteamID (the worker resolves it through the roster).
   // A blooper goes as the clip that was captured (id, span, title, score; no SteamID in it): detected again
-  // under changed settings its span, and so its render key, could differ from the capture's.
+  // under changed settings its span, and so its render key, could differ from the capture's. The tool
+  // versions go as the units were keyed with them: probed again, they could differ and find no capture.
   const byPov = (kind: UnitKind) => units.filter((u) => u.kind === kind).map((u) => ({ id: u.id, pov: u.pov }));
-  writeFileSync(jobFile, JSON.stringify({ demo, highlights: byPov("highlight"), bloopers: units.filter((u) => u.kind === "blooper").map((u) => ({ pov: u.pov, clip: u.blooper })), reels: units.filter((u) => u.kind === "deaths" || u.kind === "kills").map((u) => u.kind) }));
+  writeFileSync(jobFile, JSON.stringify({ demo, versions, highlights: byPov("highlight"), bloopers: units.filter((u) => u.kind === "blooper").map((u) => ({ pov: u.pov, clip: u.blooper })), reels: units.filter((u) => u.kind === "deaths" || u.kind === "kills").map((u) => u.kind) }));
   const fail = (reason: string): JobResult[] => units.map((u) => ({ status: "failed", id: u.id, title: u.title, reasons: [reason] }));
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ["--import", "tsx", path.join(import.meta.dirname, "..", "cli", "post-worker.ts"), jobFile, resultFile], { stdio: "inherit", windowsHide: true });
