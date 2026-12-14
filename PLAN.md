@@ -35,9 +35,8 @@ folded in below, so this is the version to build from.
 ```
 sources ──> ingest ──> parse ──> score ──> clip specs ──> render ──> post ──> library
  (dem)     (watch     (events,  (rank     (tick ranges,  (replay    (ffmpeg  (mp4 +
-           folder,     ticks,    rounds +  POV, id)       controller trim,    static
-           FACEIT,     identity) clusters)                + capture) overlay) page)
-           Valve MM)
+           folders,    ticks,    rounds +  POV, id)       controller trim,    static
+           Valve MM)   identity) clusters)                + capture) overlay) page)
 ```
 
 ### Resumability contract (applies to every stage)
