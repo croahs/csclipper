@@ -33,3 +33,12 @@ export type Source = {
   name: string;
   fetch(ctx: SourceContext): Promise<SourceResult>;
 };
+
+/** pnpm grab's arguments: only --dry-run. Anything else is refused before the lock, so a flag
+ * from the removed FACEIT fetch (--login, --browser, --last) cannot start a full grab with its
+ * fetch launches. */
+export function parseGrabArgs(argv: string[]): { dryRun: boolean } {
+  const unknown = argv.filter((a) => a !== "--dry-run");
+  if (unknown.length) throw new Error(`pnpm grab: unknown argument(s): ${unknown.join(" ")} (only --dry-run is accepted)`);
+  return { dryRun: argv.includes("--dry-run") };
+}

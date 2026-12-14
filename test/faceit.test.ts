@@ -7,6 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { recordMatchDates, type Transport } from "../src/ingest/faceit.ts";
+import { parseGrabArgs } from "../src/ingest/sources.ts";
 
 const FIX = path.join(import.meta.dirname, "fixtures", "faceit");
 const fixture = (n: string) => JSON.parse(readFileSync(path.join(FIX, n), "utf8"));
@@ -107,4 +108,11 @@ test("match dates: one run reads at most 200 matches (10 history pages)", async 
   assert.equal(await run(t, file), 200);
   assert.equal(t.calls.filter((c) => c.includes("/history")).length, 10);
   assert.equal(Object.keys(JSON.parse(readFileSync(file, "utf8"))).length, 200);
+});
+
+test("pnpm grab takes only --dry-run; a removed FACEIT flag is refused, not run as a full grab", () => {
+  assert.deepEqual(parseGrabArgs([]), { dryRun: false });
+  assert.deepEqual(parseGrabArgs(["--dry-run"]), { dryRun: true });
+  for (const a of ["--login", "--browser", "--last"]) assert.throws(() => parseGrabArgs([a]), /unknown argument\(s\): --/);
+  assert.throws(() => parseGrabArgs(["--dry-run", "--last", "3"]), /--last 3 \(only --dry-run is accepted\)/);
 });

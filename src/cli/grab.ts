@@ -13,7 +13,7 @@
 // Then, with FACEIT_API_KEY, the finish times of the player's recent FACEIT matches are recorded
 // (state/sources/matches.json; the library's match dates). Downloads nothing.
 // Pending items (a demo not ready yet, a launch refused) are listed, not failures.
-// Exit codes: 0 ok, 1 a source, a download or the FACEIT date lookup failed or ingest rejected a file,
+// Exit codes: 0 ok, 1 an unknown argument, a source, a download or the FACEIT date lookup failed or ingest rejected a file,
 // 2 another pnpm grab is running, 3 a fetch launch's cleanup was not verified (no further source or
 // ingest ran; check for cs2.exe by hand).
 import { existsSync, readFileSync } from "node:fs";
@@ -22,7 +22,7 @@ import { parseEnv } from "node:util";
 import path from "node:path";
 import { ROOT, Refusal, STATE_DIR, loadIdentities } from "../config.ts";
 import { INBOX, ingest, readRegistry } from "../ingest/index.ts";
-import type { Source } from "../ingest/sources.ts";
+import { parseGrabArgs, type Source } from "../ingest/sources.ts";
 import { NO_KEY, recordMatchDates } from "../ingest/faceit.ts";
 import { foldersSource } from "../ingest/sources/folders.ts";
 import { MATCHES } from "../library/match-date.ts";
@@ -32,7 +32,6 @@ import { NO_KEYS, valveSource } from "../ingest/sources/valve.ts";
 import { fetchLauncher } from "../ingest/sources/valve-fetch.ts";
 import { quickEditOff } from "../quickedit.ts";
 
-const dryRun = process.argv.includes("--dry-run");
 const readEnv = () => (existsSync(path.join(ROOT, ".env")) ? parseEnv(readFileSync(path.join(ROOT, ".env"), "utf8")) : {});
 
 function sources(): Source[] {
@@ -58,7 +57,10 @@ function sources(): Source[] {
   return out;
 }
 
+let dryRun = false;
+
 async function main(): Promise<number> {
+  try { ({ dryRun } = parseGrabArgs(process.argv.slice(2))); } catch (e) { console.error((e as Error).message); return 1; }
   quickEditOff();
   // One grab at a time: sources advance their state across a whole run.
   // A lock left by a grab that was killed (its pid is gone) is taken over; it guards no game process.
