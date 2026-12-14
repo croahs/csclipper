@@ -57,9 +57,8 @@ function sources(): Source[] {
   return out;
 }
 
-let dryRun = false;
-
 async function main(): Promise<number> {
+  let dryRun: boolean;
   try { ({ dryRun } = parseGrabArgs(process.argv.slice(2))); } catch (e) { console.error((e as Error).message); return 1; }
   quickEditOff();
   // One grab at a time: sources advance their state across a whole run.

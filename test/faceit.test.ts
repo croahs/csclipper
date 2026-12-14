@@ -88,7 +88,7 @@ test("match dates: a rejected key, an unknown player and a malformed history say
 test("match dates: a finish time of 0 or below is no date, and never replaces one already recorded", async () => {
   const file = tmpFile();
   assert.equal(await run(fakeTransport({ items: [{ match_id: mid(1), finished_at: 10 }] }), file), 1);
-  assert.equal(await run(fakeTransport({ items: [{ match_id: mid(2), finished_at: 0 }, { match_id: mid(1), finished_at: 0 }, { match_id: mid(3), finished_at: -5 }] }), file), 0);
+  assert.equal(await run(fakeTransport({ items: [{ match_id: mid(2), finished_at: 0 }, { match_id: mid(1), finished_at: 0 }, { match_id: mid(3), finished_at: -5 }, { match_id: mid(1), finished_at: Infinity }] }), file), 0); // JSON.parse("1e400") is Infinity
   assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { [mid(1)]: 10 });
 });
 
@@ -114,5 +114,6 @@ test("pnpm grab takes only --dry-run; a removed FACEIT flag is refused, not run 
   assert.deepEqual(parseGrabArgs([]), { dryRun: false });
   assert.deepEqual(parseGrabArgs(["--dry-run"]), { dryRun: true });
   for (const a of ["--login", "--browser", "--last"]) assert.throws(() => parseGrabArgs([a]), /unknown argument\(s\): --/);
+  assert.throws(() => parseGrabArgs(["foo"]), /unknown argument\(s\): foo/);
   assert.throws(() => parseGrabArgs(["--dry-run", "--last", "3"]), /--last 3 \(only --dry-run is accepted\)/);
 });
