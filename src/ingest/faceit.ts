@@ -67,7 +67,8 @@ export async function recordMatchDates(o: { apiKey: string; steamId64: string; f
       const matchId = str(it, "match_id", "match history item");
       if (!MATCH_ID.test(matchId)) throw new Error(`FACEIT match history: match id with an unexpected form: ${JSON.stringify(matchId.slice(0, 80))}`);
       const finishedAt = it.finished_at;
-      if (typeof finishedAt !== "number" || known[matchId] === finishedAt) continue;
+      // No usable time yet (absent, 0, negative): a date already recorded is never overwritten by one.
+      if (typeof finishedAt !== "number" || !Number.isFinite(finishedAt) || finishedAt <= 0 || known[matchId] === finishedAt) continue;
       known[matchId] = finishedAt;
       added++;
     }

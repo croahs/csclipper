@@ -15,7 +15,7 @@ const KEY = "test-key";
 type Item = { match_id: string; status?: string; finished_at?: number };
 const mid = (n: number) => `1-${n.toString(16).padStart(8, "0")}-0000-4000-8000-000000000000`;
 
-function fakeTransport(opts: { items?: Item[]; status?: number; noPlayer?: boolean } = {}): Transport & { calls: string[] } {
+function fakeTransport(opts: { items?: Item[]; status?: number; historyStatus?: number; noPlayer?: boolean } = {}): Transport & { calls: string[] } {
   const calls: string[] = [];
   return {
     calls,
@@ -30,6 +30,7 @@ function fakeTransport(opts: { items?: Item[]; status?: number; noPlayer?: boole
         return opts.noPlayer ? { status: 404, body: {} } : { status: 200, body: fixture("player.json") };
       }
       if (u.pathname.endsWith("/history")) {
+        if (opts.historyStatus) return { status: opts.historyStatus, body: "upstream error" };
         const offset = Number(u.searchParams.get("offset")), limit = Number(u.searchParams.get("limit"));
         const all = opts.items ?? fixture("history.json").items;
         return { status: 200, body: { ...fixture("history.json"), items: all.slice(offset, offset + limit) } };
@@ -81,4 +82,29 @@ test("match dates: a rejected key, an unknown player and a malformed history say
   await assert.rejects(run(fakeTransport({ status: 403 }), tmpFile()), /HTTP 403 \(API key rejected or lacks access\)/);
   await assert.rejects(run(fakeTransport({ noPlayer: true }), tmpFile()), /no CS2 player for STEAM_ID64/);
   await assert.rejects(run(fakeTransport({ items: [{ match_id: "bad id!" }] }), tmpFile()), /match id with an unexpected form/);
+});
+
+test("match dates: a finish time of 0 or below is no date, and never replaces one already recorded", async () => {
+  const file = tmpFile();
+  assert.equal(await run(fakeTransport({ items: [{ match_id: mid(1), finished_at: 10 }] }), file), 1);
+  assert.equal(await run(fakeTransport({ items: [{ match_id: mid(2), finished_at: 0 }, { match_id: mid(1), finished_at: 0 }, { match_id: mid(3), finished_at: -5 }] }), file), 0);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { [mid(1)]: 10 });
+});
+
+test("match dates: an empty history or a failing history call leaves the recorded dates as they are", async () => {
+  const file = tmpFile();
+  await run(fakeTransport(), file);
+  const before = readFileSync(file, "utf8");
+  assert.equal(await run(fakeTransport({ items: [] }), file), 0);
+  await assert.rejects(run(fakeTransport({ historyStatus: 500 }), file), /match history: HTTP 500/);
+  assert.equal(readFileSync(file, "utf8"), before);
+});
+
+test("match dates: one run reads at most 200 matches (10 history pages)", async () => {
+  const items = Array.from({ length: 220 }, (_, i) => ({ match_id: mid(220 - i), finished_at: 1_000 + 220 - i }));
+  const file = tmpFile();
+  const t = fakeTransport({ items });
+  assert.equal(await run(t, file), 200);
+  assert.equal(t.calls.filter((c) => c.includes("/history")).length, 10);
+  assert.equal(Object.keys(JSON.parse(readFileSync(file, "utf8"))).length, 200);
 });
