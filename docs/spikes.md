@@ -1144,9 +1144,14 @@ game wrote to `replays/`.
 - **Cache keys.** `DEMOPARSER_VERSION` reads the main package and still
   says 0.42.0, so every cached parse stays valid; the demos that failed
   had no cache and are parsed with the new binary.
-- **Open.** Which upstream commit the published 0.42.2 binary was built
-  from was not established. Drop the override when the main package
-  reaches 0.42.2.
+- **Retired (2026-12-14).** `@laihoe/demoparser2` 0.42.3 ships every
+  platform binary at 0.42.3, so the override and its
+  `minimumReleaseAgeExclude` entry are gone. On Linux, 0.42.0 failed on
+  all 14 inbox demos (`EntityNotFound`, `IllegalPathOp`) and 0.42.3
+  parsed five of them (dust2, ancient, mirage, inferno, anubis) into
+  moments tables. 0.42.3 against the 0.42.2 Windows binary was not
+  compared. `DEMOPARSER_VERSION` now changes, so every cached parse and
+  track is parsed again once; render keys do not include it.
 
 ## VR spike: a left and a right eye from one launch (2026-11-15)
 
