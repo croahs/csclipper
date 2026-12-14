@@ -11,6 +11,7 @@ import { faceitRefusal, guard } from "../src/render/controller/guards.ts";
 import { OwnedTree, compareCreated, killExact, serviceRunning, snapshot } from "../src/render/controller/processes.ts";
 import { regValue } from "../src/steam.ts";
 import { batchRefusal } from "../src/queue/index.ts";
+import { hlaeArgs } from "../src/render/capture/hlae.ts";
 
 const RENDER = (STEAMID64_BASE + 1234n).toString();
 const ids = { pov: (STEAMID64_BASE + 1n).toString(), renderAccount: RENDER, hlaeExe: "x", cs2Exe: "y" };
@@ -192,4 +193,11 @@ test("regValue escapes regex metacharacters in the registry value name", (t) => 
     t.mock.restoreAll();
     syncBuiltinESMExports();
   }
+});
+
+test("HLAE's loader arguments refuse a CS2 command line without -insecure, and carry it when given", () => {
+  assert.throws(() => hlaeArgs("C:\\hlae\\HLAE.exe", "C:\\cs2\\cs2.exe", ["-novid", "+playdemo", "x"]), /without -insecure/);
+  assert.throws(() => hlaeArgs("C:\\hlae\\HLAE.exe", "C:\\cs2\\cs2.exe", ["-novid -insecure"]), /without -insecure/); // one joined string is not the flag
+  const args = hlaeArgs("C:\\hlae\\HLAE.exe", "C:\\cs2\\cs2.exe", ["-insecure", "-novid"]);
+  assert.equal(args[args.indexOf("-cmdLine") + 1], "-insecure -novid");
 });
