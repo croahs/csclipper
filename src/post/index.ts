@@ -7,7 +7,7 @@ import path from "node:path";
 import { captureSize, loadEncoder, type AudioMode, type RenderSettings } from "../config.ts";
 import type { TickMapping } from "../render/controller/index.ts";
 import { loadAudio } from "./audio.ts";
-import { decodeProblems, encodeFinal, meanLuma, probe, type FinalEncoder } from "./ffmpeg.ts";
+import { OVERLAY_FONT, decodeProblems, encodeFinal, filterPath, meanLuma, probe, type FinalEncoder } from "./ffmpeg.ts";
 
 /**
  * Where recording really starts, against the scheduled record-start tick, in
@@ -147,11 +147,7 @@ export function post(video: string, audio: string, m: TickMapping, startTick: nu
 /** One take of a reel: its capture, the ticks to show and the overlay line. */
 export type ReelTakeInput = { video: string; audio: string; mapping: TickMapping; startTick: number; endTick: number; label: string };
 
-const OVERLAY_FONT = "C:/Windows/Fonts/seguisb.ttf"; // Segoe UI Semibold; without it the overlay is left out
 const REEL_FADE_S = 0.25;
-// A path inside a filter argument: forward slashes, the drive colon escaped, inside single quotes;
-// a quote in the path closes the quoting, is added escaped, and reopens it.
-const filterPath = (p: string) => `'${p.replaceAll("\\", "/").replace(/^([A-Za-z]):/, "$1\\:").replaceAll("'", "'\\\\''")}'`;
 
 /**
  * A reel: each take trimmed by the scheduled mapping, a line of text over it (round, weapon,

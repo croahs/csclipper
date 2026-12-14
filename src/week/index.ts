@@ -10,7 +10,7 @@ import { LIBRARY_DIR, loadMontage, type MontageSettings } from "../config.ts";
 import { readRegistry } from "../ingest/index.ts";
 import { readIndex, type ClipEntry } from "../library/index.ts";
 import { clipDate, matchDateOf, readMatchDates } from "../library/match-date.ts";
-import { decodeProblems, ff, probe } from "../post/ffmpeg.ts";
+import { OVERLAY_FONT, decodeProblems, ff, filterPath, probe } from "../post/ffmpeg.ts";
 import { planTrack, unitBeats, type MusicPlan } from "./beats.ts";
 import { buildShots, fastRanges, fitCap, killVideoTime, tickSeconds, toFrames, type ClipCut, type FramePlan, type Grid, type Segment, type ShotRules } from "./edit.ts";
 import { pickTrack, trackAnalysis } from "./music.ts";
@@ -25,8 +25,6 @@ const CLICK_FADE_S = 0.02;
 const MAX_DURATION_OFF_S = 0.25;
 const AUDIO_RATE = 48000;
 const MB = 1024 * 1024;
-// The reel overlay's font (src/post/index.ts, OVERLAY_FONT); without it the text is left out.
-const OVERLAY_FONT = "C:/Windows/Fonts/seguisb.ttf";
 
 /** Thrown when there is nothing to make (no such week, fewer than 2 clips, no track); CLI exit 2. */
 export class WeekRefusal extends Error {}
@@ -337,8 +335,6 @@ export function planWeek(a: WeekArgs, cfg: MontageSettings = loadMontage()): Wee
   };
 }
 
-/** A path inside a filter graph option: forward slashes, the drive colon and quotes escaped. */
-const filterPath = (p: string) => `'${p.replaceAll("\\", "/").replace(/^([A-Za-z]):/, "$1\\:").replaceAll("'", "'\\\\''")}'`;
 const A_FMT = `aresample=${AUDIO_RATE},aformat=sample_fmts=fltp:channel_layouts=stereo`;
 /** Intermediates: lossless H.264 and PCM in NUT (exact time bases, so the concat adds no rounding). */
 const LOSSLESS = ["-c:v", "libx264", "-preset", "ultrafast", "-qp", "0", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-f", "nut"];

@@ -22,6 +22,14 @@ export function postFfmpeg(): string {
   return postBin;
 }
 
+/** The overlay font (Segoe UI Semibold) for the reel and montage text; without it the text is left out. */
+export const OVERLAY_FONT = "C:/Windows/Fonts/seguisb.ttf";
+/**
+ * A path inside a filter argument: forward slashes, the drive colon escaped, inside single quotes;
+ * a quote in the path closes the quoting, is added escaped, and reopens it.
+ */
+export const filterPath = (p: string) => `'${p.replaceAll("\\", "/").replace(/^([A-Za-z]):/, "$1\\:").replaceAll("'", "'\\\\''")}'`;
+
 export function ff(args: string[], bin = postFfmpeg()) {
   const r = spawnSync(bin, ["-hide_banner", ...args], { encoding: "utf8", maxBuffer: 1 << 26 });
   if (r.error) throw new Error(`ffmpeg did not run (${bin}): ${r.error.message}; pnpm check lists what is installed`);
