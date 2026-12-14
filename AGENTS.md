@@ -12,8 +12,8 @@ how to run it. Model and review roles come from
 `demos/inbox/`) means, without asking: `pnpm grab` (Valve MM through a fetch launch: CS2 on the alt with
 `-insecure`, one launch per new match, the game downloads the demo into
 its `replays/` and is killed; plus the folder scan; FACEIT demos arrive
-through that scan after Peder's own "Watch demo" click, since FACEIT's
-bot check blocks the browser profile, 2026-10-24), then `pnpm go` for every new demo: every highlight scoring 40 or
+through that scan after Peder's own "Watch demo" click; croclipper's own
+FACEIT fetch was removed 2026-12-14, docs/faceit-api.md), then `pnpm go` for every new demo: every highlight scoring 40 or
 more (at least one, the best, when none does), the deaths reel and the
 kills reel from the victims' view. Report what was
 made, with clip numbers. Launches are budgeted: one render launch per
