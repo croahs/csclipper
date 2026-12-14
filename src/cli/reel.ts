@@ -12,10 +12,10 @@ import path from "node:path";
 import { Refusal } from "../config.ts";
 import { cleanupUnverified } from "../render/controller/index.ts";
 import { prepareReel, type ReelKind } from "../reel/index.ts";
+import { secondsFlag } from "./args.ts";
 import { runJobs } from "../queue/job.ts";
 
 const [kindArg, ...args] = process.argv.slice(2);
-const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--timeout");
 
 async function main(): Promise<number> {
@@ -23,8 +23,7 @@ async function main(): Promise<number> {
   if ((kind !== "deaths" && kind !== "kills") || !positional[0]) { console.error("usage: pnpm deaths|victims <demo.dem> [--timeout <s>] [--dry-run]"); return 1; }
   const demo = path.resolve(positional[0]);
   if (!existsSync(demo)) throw new Error(`demo not found: ${demo}`);
-  const timeoutS = flag("--timeout") === undefined ? undefined : Number(flag("--timeout"));
-  if (timeoutS !== undefined && !(timeoutS > 0)) throw new Error("--timeout must be a positive number of seconds");
+  const timeoutS = secondsFlag(args, "--timeout");
   const unit = await prepareReel(demo, kind, { timeoutS });
   if (!unit) { console.log(`no ${kind === "deaths" ? "deaths" : "kills"} to show in this demo`); return 0; }
   console.log(`${unit.title}: ${unit.takes.length} takes (render key ${unit.renderKey})`);

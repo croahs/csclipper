@@ -16,6 +16,7 @@ import type { ClipSpec } from "../clip/index.ts";
 import { clipJob, heldEntry } from "../queue/job.ts";
 import { readIndex } from "../library/index.ts";
 import { writeLibraryPage } from "../library/page.ts";
+import { secondsFlag } from "./args.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -78,8 +79,7 @@ async function main(): Promise<number> {
   const rerenderId = flag("--rerender");
   if (args.includes("--rerender")) {
     if (!rerenderId || !/^(\d+|[0-9a-f]{16})$/.test(rerenderId)) { console.error(usage); return 1; }
-    const t = flag("--timeout") === undefined ? undefined : Number(flag("--timeout"));
-    if (t !== undefined && !(t > 0)) throw new Error("--timeout must be a positive number of seconds");
+    const t = secondsFlag(args, "--timeout");
     if (args.includes("--lead") && (flag("--lead") === undefined || flag("--lead")!.startsWith("--"))) throw new Error("--lead needs a number of seconds");
     const lead = flag("--lead") === undefined ? undefined : Number(flag("--lead"));
     if (lead !== undefined && !(lead >= 0 && lead <= 30)) throw new Error("--lead must be a number of seconds from 0 to 30");
@@ -90,8 +90,7 @@ async function main(): Promise<number> {
   if (!existsSync(demo)) throw new Error(`demo not found: ${demo}`);
   const bad = debugCommands.find((c) => !DEBUG_CMD.test(c));
   if (bad !== undefined) throw new Error(`--debug-cmd allows only "__mirv_panorama_print_children <PanelId>", got: ${bad}`);
-  const timeoutS = flag("--timeout") === undefined ? undefined : Number(flag("--timeout"));
-  if (timeoutS !== undefined && !(timeoutS > 0)) throw new Error("--timeout must be a positive number of seconds");
+  const timeoutS = secondsFlag(args, "--timeout");
   // --top n: the spec comes from the ranked moments (parse → score → clip specs).
   let spec: ClipSpec | undefined;
   if (flag("--top") !== undefined) {

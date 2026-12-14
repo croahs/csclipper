@@ -25,22 +25,14 @@ import { runMasters } from "../film/masters.ts";
 import { PAGE } from "../library/page.ts";
 import { prunedLine } from "../queue/prune.ts";
 import { quickEditOff } from "../quickedit.ts";
+import { secondsFlag } from "./args.ts";
 
 const args = process.argv.slice(2);
-const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 
 async function main(): Promise<number> {
   quickEditOff();
-  // A value that is not a positive number would make the launch's timeout compare never fire (NaN).
-  const seconds = (name: string) => {
-    const v = flag(name);
-    if (v === undefined) return undefined;
-    const n = Number(v);
-    if (!(n > 0)) throw new Error(`${name} must be a positive number of seconds`);
-    return n;
-  };
-  const timeoutS = seconds("--timeout");
-  const testExitAfterS = seconds("--test-exit-after");
+  const timeoutS = secondsFlag(args, "--timeout");
+  const testExitAfterS = secondsFlag(args, "--test-exit-after");
   // One batch at a time; released on any exit. A signal outside a launch ends the process so that
   // exit runs (exitOnSignal); inside one, the launch's own hook cleans up first and then exits.
   const lock = new RenderLock(path.join(STATE_DIR, ".go.lock"));

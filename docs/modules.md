@@ -667,7 +667,7 @@ the spectated player (docs/spikes.md, M0.2 open items).
 | `docs/m6-mm-fetch.md` | the execution plan for M6 (matchmaking demos fetched through a CS2 launch, no login): phases, agents, gate, tests |
 | `setup.ps1`, `GUIDE.md` | the one-line bootstrap (`irm … | iex`: winget for git and Node, corepack or pnpm's installer for pnpm, clone or fast-forward pull of a checkout of this repo, `pnpm prep`, every exit code checked, nothing installed when winget is missing) and the step-by-step guide it points to |
 | `scoring.json`, `scoring.film.json` | ranking weights, and `pnpm film`'s own (same shape); tuning and current picks in `docs/scoring-notes.md` |
-| `src/cli/go.ts`, `src/cli/clip.ts`, `src/cli/moments.ts` | the entries |
+| `src/cli/go.ts`, `src/cli/clip.ts`, `src/cli/moments.ts` | the entries; `src/cli/args.ts` parses the `--timeout` of go, clip and deaths/victims, and go's `--test-exit-after` |
 | `src/ingest/` | watch folder (`index.ts`, with the first-full-packet fix in `full-packet.ts`), the source contract (`sources.ts`), sources (`sources/folders.ts`, `sources/valve.ts` with its CS2 fetch launch `sources/valve-fetch.ts`), the FACEIT Data API reads for match dates and `pnpm friends` (`faceit.ts`, `friends.ts`) |
 | `test/` | `pnpm test`: FACEIT match dates against recorded fixtures (`test/fixtures/faceit/`), the Valve source against a fake Web API and fetcher, and the folders source on temp folders; no network, no game launch |
 | `src/queue/` | the batch and its job ledger (`index.ts`); one clip job, shared by `pnpm clip` and the batch (`job.ts`) |
