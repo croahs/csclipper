@@ -199,5 +199,7 @@ test("HLAE's loader arguments refuse a CS2 command line without -insecure, and c
   assert.throws(() => hlaeArgs("C:\\hlae\\HLAE.exe", "C:\\cs2\\cs2.exe", ["-novid", "+playdemo", "x"]), /without -insecure/);
   assert.throws(() => hlaeArgs("C:\\hlae\\HLAE.exe", "C:\\cs2\\cs2.exe", ["-novid -insecure"]), /without -insecure/); // one joined string is not the flag
   const args = hlaeArgs("C:\\hlae\\HLAE.exe", "C:\\cs2\\cs2.exe", ["-insecure", "-novid"]);
-  assert.equal(args[args.indexOf("-cmdLine") + 1], "-insecure -novid");
+  const i = args.indexOf("-cmdLine");
+  assert.ok(i >= 0, "-cmdLine missing");
+  assert.equal(args[i + 1], "-insecure -novid");
 });
