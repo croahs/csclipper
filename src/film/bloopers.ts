@@ -380,8 +380,9 @@ export function detectBloopers(p: ParsedDemo, track: Track, roster: string[], cf
 
 /**
  * A blooper's library id: sha256("<demo sha>:blooper:<type>:<anchor tick>:<povKey or empty>"), 16 hex.
- * Built from the event, never the span, so a threshold or span change never re-makes a blooper the
- * library holds (held = this id in the index or in state/deleted.json). povKey: empty for STEAM_ID64.
+ * Built from the event, never the span, so a span change keeps the id. A threshold can still move the
+ * anchor (behind: the window's start; spray: the last shot), so held is decided by heldBlooper
+ * (src/queue/job.ts), not by this id alone. povKey: empty for STEAM_ID64.
  */
 export const blooperId = (demoSha256: string, type: BlooperType, tick: number, povKey?: string) =>
   createHash("sha256").update(`${demoSha256}:blooper:${type}:${tick}:${povKey ?? ""}`).digest("hex").slice(0, 16);

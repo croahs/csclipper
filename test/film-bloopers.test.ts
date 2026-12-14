@@ -12,7 +12,7 @@ import { BLOOPER_FEATS, FEATS, featsOf, playersOf, weaponsOf } from "../src/libr
 import { pageData } from "../src/library/page.ts";
 import { matchDateOf } from "../src/library/match-date.ts";
 import { shareCaption } from "../src/share/caption.ts";
-import { heldEntry } from "../src/queue/job.ts";
+import { heldBlooper } from "../src/queue/job.ts";
 import { demoOfRef } from "../src/queue/index.ts";
 import { hasSpotter, parseAnyPov } from "../src/film/track.ts";
 import { PovAbsent } from "../src/parse/demo.ts";
@@ -65,12 +65,12 @@ const entry = (o: Partial<ClipEntry>): ClipEntry => ({
 });
 
 test("blooper held: its id in the index or among the deleted, whatever the span", () => {
-  const id = blooperId(SHA, "spray", 5000, povKey(A));
+  const clip = blooperClip(blooper({ steamid: A, type: "spray", tick: 5000 }), SHA, povKey(A)), id = clip.id;
   const held = entry({ id, kind: "blooper", startTick: 1, endTick: 2, blooper: { type: "spray", score: 70, detail: {} }, player: { name: "a", key: povKey(A) } });
-  assert.equal(heldEntry({ [id]: held }, id, SHA, 3)?.id, id);
-  assert.equal(heldEntry({ [id]: { ...held, deletedAt: "now" } as ClipEntry }, id, SHA, 3)?.id, id, "deleted counts as held (inLibrary merges state/deleted.json)");
-  assert.equal(heldEntry({ [id]: held }, blooperId(SHA, "spray", 5000), SHA, 3), undefined, "the main POV's blooper at the same tick is another clip");
-  assert.equal(heldEntry({}, id, SHA, 3), undefined);
+  assert.equal(heldBlooper({ [id]: held }, clip, SHA, povKey(A))?.id, id);
+  assert.equal(heldBlooper({ [id]: { ...held, deletedAt: "now" } as ClipEntry }, clip, SHA, povKey(A))?.id, id, "deleted counts as held (inLibrary merges state/deleted.json)");
+  assert.equal(heldBlooper({ [id]: held }, blooperClip(blooper({ type: "spray", tick: 5000 }), SHA), SHA), undefined, "the main POV's blooper at the same tick is another clip");
+  assert.equal(heldBlooper({}, clip, SHA, povKey(A)), undefined);
 });
 
 test("facets: a blooper's type is its feat; the Player list names each key by its newest entry, Me first", () => {

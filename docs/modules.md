@@ -231,8 +231,11 @@ kept, of one player's that overlap in ticks the higher score
 (`pickBloopers`), and per player the `film.bloopersTop` (5) best across
 the demos are selected (Film above). A blooper's id is `sha256("<demo sha>:blooper:<type>:<anchor
 tick>:<povKey or empty>")`, 16 hex, built from the event and not the span,
-so a threshold or span change never re-makes one the library holds
-(held: the id in the index or in `state/deleted.json`); its render key
+so a span change keeps it. A threshold can move the anchor (behind: the
+window's start; spray: the last shot), so held (`heldBlooper`) is the id
+in the index or in `state/deleted.json`, or there a blooper entry of the
+same demo, player, type and round whose ticks overlap the new span: a
+threshold change never re-makes one the library holds. Its render key
 carries the span, so a capture of another span is never reused. The
 entry: `kind: "blooper"`, `blooper: { type, score, detail }`, the
 blooper's title, `player` for a friend, no `moment`. The post worker

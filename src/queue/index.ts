@@ -33,7 +33,7 @@ import { faceitRefusal } from "../render/controller/guards.ts";
 import { readDeleted, readIndex, recordFailure, writeJsonAtomic } from "../library/index.ts";
 import { writeLibraryPage } from "../library/page.ts";
 import { filmSelection, writeFilmSelection, type SelectionDraft } from "../library/film-selection.ts";
-import { heldEntry, highlightUnit, prepareJob, runJobs, unitHasCapture, type JobResult, type PreparedJob, type RenderUnit } from "./job.ts";
+import { heldBlooper, heldEntry, highlightUnit, prepareJob, runJobs, unitHasCapture, type JobResult, type PreparedJob, type RenderUnit } from "./job.ts";
 import { prepareReel } from "../reel/index.ts";
 import { sweepUnderClipLock, type Pruned } from "./prune.ts";
 
@@ -451,8 +451,9 @@ async function filmQueue(registry: DemoRecord[], pov: string, report: BatchRepor
     try {
       // One per overlap of a player's (pickBloopers), at the bar or more; the top per player is chosen across demos below.
       for (const b of pickBloopers(detectBloopers(parsed!, sampleTrack(d.file, parsed!), here, bloopers), bloopers.minScore)) {
-        const clip = blooperClip(b, d.sha256, povKeyFor(b.steamid, pov));
-        const gone = !!deleted[clip.id], held = gone ? undefined : clips[clip.id];
+        const key = povKeyFor(b.steamid, pov), clip = blooperClip(b, d.sha256, key);
+        // Held as prepareJob's inLibrary decides it: the same id, or the same player's blooper of that type and round over overlapping ticks.
+        const gone = heldBlooper(deleted, clip, d.sha256, key), held = gone ? undefined : heldBlooper(clips, clip, d.sha256, key);
         per.get(b.steamid)?.bl.push({ d, clip, score: b.score, demoOrder: order, startTick: b.startTick, ...(held ? { held: { no: held.no } } : {}), ...(gone ? { deleted: true } : {}) });
       }
     } catch (e) {

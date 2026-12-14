@@ -44,7 +44,7 @@ export type JobInput = {
   pov?: string;
   /**
    * pnpm go --film's blooper instead of a spec: one take over its span, played whole at normal speed
-   * (no action windows), its id the event's (blooperId), so held means that id in the index or deleted.
+   * (no action windows), its id the event's (blooperId); held as heldBlooper decides it.
    */
   blooper?: BlooperClip;
 };
@@ -124,6 +124,19 @@ export function heldEntry(clips: Record<string, ClipEntry>, id: string, demoSha2
   });
 }
 
+/**
+ * The library entry that holds this blooper: the same id, or a blooper entry of the same demo, player
+ * (playerKey as heldEntry reads it), type and round whose ticks overlap this one's span. The id carries
+ * the anchor tick, which a film.bloopers threshold can move (behind: the window's start; spray: the last
+ * shot), so the id alone would make a held blooper again after such a change (AGENTS.md). The detector
+ * keeps one per player, round and type, so the overlap only guards against a different event.
+ */
+export function heldBlooper(clips: Record<string, ClipEntry>, clip: BlooperClip, demoSha256: string, playerKey?: string): ClipEntry | undefined {
+  if (clips[clip.id]) return clips[clip.id];
+  return Object.values(clips).find((e) => e.kind === "blooper" && e.blooper?.type === clip.type && e.demoSha256 === demoSha256 && e.round === clip.round
+    && e.player?.key === playerKey && e.startTick < clip.endTick && clip.startTick < e.endTick);
+}
+
 /** Everything a job decides before it may launch: facts, id, render key, library state. */
 export type PreparedJob = Awaited<ReturnType<typeof prepareJob>>;
 
@@ -172,7 +185,8 @@ export async function prepareJob(o: JobInput) {
    */
   const inLibrary = () => {
     // A deleted moment counts as held: deleting a clip means "never make it again".
-    const held = heldEntry({ ...readDeleted(), ...readIndex().clips }, id, facts.demoSha256, round, spec, playerKey);
+    const all = { ...readDeleted(), ...readIndex().clips };
+    const held = blooper ? heldBlooper(all, blooper, facts.demoSha256, playerKey) : heldEntry(all, id, facts.demoSha256, round, spec, playerKey);
     if (!held) return false;
     if (readDeleted()[held.id]) { console.log(`clip ${held.no ?? held.id} was deleted; not made again`); return true; }
     if (held.id !== id) console.log(`the library holds this moment as clip ${held.no ?? held.id} (other span); kept as done`);

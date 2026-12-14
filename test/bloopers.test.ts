@@ -1,9 +1,11 @@
 // Bloopers on synthetic demos: each type found, its look-alikes not, and the clip span clamped.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { detectBloopers, type BlooperType } from "../src/film/bloopers.ts";
+import { BLOOPER_DEFAULTS, blooperClip, detectBloopers, type BlooperClip, type BlooperSettings, type BlooperType } from "../src/film/bloopers.ts";
 import { TRACK_STRIDE, smokesOf, type Sample, type Smoke, type Track } from "../src/film/track.ts";
 import type { Death, Fire, Hurt, ParsedDemo, Round } from "../src/parse/demo.ts";
+import type { ClipEntry } from "../src/library/index.ts";
+import { heldBlooper } from "../src/queue/job.ts";
 
 // Fake SteamID64s: A1 and A2 are T, B1-B3 CT.
 const A1 = "70000000000000001", A2 = "70000000000000002", B1 = "70000000000000011", B2 = "70000000000000012", B3 = "70000000000000013";
@@ -250,4 +252,49 @@ test("spray: a shot whose nearest sample has him or the enemy dead (no position)
 test("smokesOf: an expire of the same entity id in a later round does not end an earlier smoke", () => {
   const ev = (tick: number, entityid: number) => ({ tick, entityid, x: 0, y: 0, z: 0 });
   assert.equal(smokesOf(demo(), [ev(12000, 7)], [ev(25000, 7)])[0].to, 12000 + 22 * 64);
+});
+
+// A clip of the library made from a blooper, as postAndPublish writes it (kind, type, span, round; no player for the main POV).
+const SHA = "ab".repeat(32);
+const entryOf = (c: BlooperClip, o: Partial<ClipEntry> = {}): ClipEntry => ({
+  id: c.id, no: 7, file: `clips/${c.id}.mp4`, title: c.title, map: "de_test", demo: "test.dem", demoSha256: SHA, round: c.round,
+  startTick: c.startTick, endTick: c.endTick, seconds: 10, frames: 600, createdAt: "2026-12-01T10:00:00.000Z", renderKey: "k", render: {},
+  kind: "blooper", blooper: { type: c.type, score: c.score, detail: c.detail }, ...o,
+});
+const withCfg = (o: { spray?: Partial<BlooperSettings["spray"]>; behind?: Partial<BlooperSettings["behind"]> }): BlooperSettings =>
+  ({ ...BLOOPER_DEFAULTS, spray: { ...BLOOPER_DEFAULTS.spray, ...o.spray }, behind: { ...BLOOPER_DEFAULTS.behind, ...o.behind } });
+
+test("held: a threshold that moves a blooper's anchor (a new id) leaves the clip the library holds, or deleted, held", () => {
+  // behind: two enemies with their backs to him 12008-12200, 1000+ units off until 12056, 400+ after.
+  // rangeUnits 1200 starts the window at 12008, 800 at 12056: the anchor (the window's start) moves.
+  const far = (id: string, t: number) => {
+    if (id === A1) return { X: 0, Y: 0, yaw: 0 };
+    const k = [B1, B2].indexOf(id);
+    return k < 0 || t < 12008 || t > 12200 ? undefined : { X: (t < 12056 ? 1000 : 400) + 100 * k, Y: 60 * (k - 1), yaw: 0 };
+  };
+  const p = demo({ fires: fires(A1, 12050, 6, 10, "weapon_glock") });
+  const [was] = detectBloopers(p, track(far, [[A1, B1]]), PLAYERS).filter((b) => b.type === "behind");
+  const [now] = detectBloopers(p, track(far, [[A1, B1]]), PLAYERS, withCfg({ behind: { rangeUnits: 800 } })).filter((b) => b.type === "behind");
+  // spray: 30 shots, then 5 more after 1.5 s: gapSeconds 1 ends the episode at the 30th, 2 at the 35th.
+  const sp = demo({ fires: [...fires(A1, 12000, 30), ...fires(A1, 12174 + 96, 5)], hurts: [hurt(12100, B1, A1, "m4a1", 20, 80)] });
+  const sprayTrack = track(facing({ X: 400, Y: 0, yaw: 180 }));
+  const [sprayWas] = detectBloopers(sp, sprayTrack, PLAYERS).filter((b) => b.type === "spray");
+  const [sprayNow] = detectBloopers(sp, sprayTrack, PLAYERS, withCfg({ spray: { gapSeconds: 2 } })).filter((b) => b.type === "spray");
+  for (const [a, b] of [[was, now], [sprayWas, sprayNow]]) {
+    assert.ok(a && b, "found under both settings");
+    assert.notEqual(a.tick, b.tick, `${a.type}: the anchor moved`);
+    const old = blooperClip(a, SHA), fresh = blooperClip(b, SHA);
+    assert.notEqual(old.id, fresh.id, `${a.type}: so the id did`);
+    const lib = entryOf(old);
+    assert.equal(heldBlooper({ [old.id]: lib }, fresh, SHA)?.id, old.id, `${a.type}: held by the library`);
+    assert.equal(heldBlooper({ [old.id]: { ...lib, deletedAt: "now" } as ClipEntry }, fresh, SHA)?.id, old.id, `${a.type}: held by state/deleted.json`);
+    // Not the same blooper: another demo, player, type or round, or ticks that do not overlap.
+    assert.equal(heldBlooper({ [old.id]: lib }, fresh, "cd".repeat(32)), undefined, "another demo");
+    assert.equal(heldBlooper({ [old.id]: entryOf(old, { player: { name: "a", key: "k" } }) }, fresh, SHA), undefined, "another player");
+    assert.equal(heldBlooper({ [old.id]: lib }, fresh, SHA, "k"), undefined, "another player's view");
+    assert.equal(heldBlooper({ [old.id]: entryOf(old, { blooper: { type: "teamkill", score: 70, detail: {} } }) }, fresh, SHA), undefined, "another type");
+    assert.equal(heldBlooper({ [old.id]: entryOf(old, { round: 2 }) }, fresh, SHA), undefined, "another round");
+    assert.equal(heldBlooper({ [old.id]: entryOf(old, { startTick: fresh.endTick, endTick: fresh.endTick + 640 }) }, fresh, SHA), undefined, "touching, not overlapping");
+    assert.equal(heldBlooper({ [old.id]: entryOf(old, { kind: "highlight" }) }, fresh, SHA), undefined, "a highlight is not a blooper");
+  }
 });
