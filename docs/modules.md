@@ -515,7 +515,7 @@ when a required one is missing.
 
 `pnpm grab` (PLAN.md's `pnpm fetch`; pnpm's own `fetch` command takes that
 name) runs the demo sources, each writing new demos into `demos/inbox/`,
-then ingests the inbox; it renders nothing. Sources: **folders** copies new
+then ingests the inbox (one ingest at a time, `state/.ingest.lock`, so grab and go never drop each other's registry entries); it renders nothing. Sources: **folders** copies new
 demos, read-only, from watched folders (default CS2's `game/csgo/`, where
 the FACEIT client's "Watch demo" and manual downloads land, its `replays/`,
 where the Watch tab's downloads land, and `~/Downloads`; `config.json` →

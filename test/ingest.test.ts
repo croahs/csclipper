@@ -167,3 +167,15 @@ test("parseZipListing requires regular files and rejects symlinks or special ent
   ].join("\n");
   assert.throws(() => parseZipListing(withFifo), /non-regular/);
 });
+
+test("two ingest runs at once never drop each other's registry entries", async () => {
+  const { root, put } = setup();
+  put("1-aaa-1-1.dem", demoBytes(11));
+  const a = ingest({ root, keepOriginals: false });
+  await new Promise((r) => setTimeout(r, 500)); // a has read the registry and is waiting for the inbox to settle
+  put("2-bbb-1-1.dem", demoBytes(12));
+  const b = ingest({ root, keepOriginals: false });
+  await Promise.all([a, b]);
+  const reg = readRegistry(path.join(root, "state", "demos.json"));
+  assert.deepEqual(Object.values(reg).map((e) => e.originalName).sort(), ["1-aaa-1-1.dem", "2-bbb-1-1.dem"]);
+});

@@ -21,7 +21,8 @@ import path from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import zlib from "node:zlib";
-import { ROOT, STATE_DIR, loadIngest } from "../config.ts";
+import { ROOT, STATE_DIR, Refusal, loadIngest } from "../config.ts";
+import { RenderLock } from "../render/controller/guards.ts";
 import { sha256File } from "../parse/clip-facts.ts";
 import { demoIncomplete } from "../parse/fileinfo.ts";
 import { fixFirstFullPacket } from "./full-packet.ts";
@@ -266,8 +267,28 @@ async function reconcileStore(d: Dirs, registry: Registry, report: IngestReport)
 /** root: another tree than the repo (tests); keepOriginals: config.json → ingest.keepOriginals when not given. */
 export type IngestOptions = { root?: string; keepOriginals?: boolean };
 
+const LOCK_WAIT_MS = 120_000; // a run is the 2 s settle plus unpacking; far longer means a hung holder
+
+/**
+ * One ingest at a time per tree: `pnpm grab` and `pnpm go` hold different locks, and each run reads
+ * the registry once and writes its whole copy back, so two at once would drop each other's entries.
+ * A second run waits (a run is seconds, and refusing would fail a grab or go for nothing); a lock
+ * left by a dead pid is taken over.
+ */
 export async function ingest(o: IngestOptions = {}): Promise<IngestReport> {
   const d = dirsOf(o.root);
+  const lock = new RenderLock(path.join(path.dirname(d.registry), ".ingest.lock"));
+  const until = Date.now() + LOCK_WAIT_MS;
+  for (;;) {
+    try { lock.acquire({ takeOverDead: true }); break; } catch (e) {
+      if (!(e instanceof Refusal) || Date.now() >= until) throw e;
+      await sleep(250);
+    }
+  }
+  try { return await ingestLocked(o, d); } finally { lock.release(); }
+}
+
+async function ingestLocked(o: IngestOptions, d: Dirs): Promise<IngestReport> {
   const keep = o.keepOriginals ?? loadIngest().keepOriginals;
   mkdirSync(d.inbox, { recursive: true });
   const report: IngestReport = { added: [], duplicates: [], rejected: [], waiting: [], rewritten: normalizeRegistry(d.registry, d.root), fixed: [] };
