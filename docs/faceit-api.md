@@ -1,27 +1,49 @@
-# FACEIT: API shapes and the browser path relied on
+# FACEIT: the Data API calls in use, and the removed demo fetch
 
-`src/ingest/sources/faceit.ts` uses the calls below and only the fields
-listed. Checked against the live API on 2026-10-15 with Peder's key: the
-player and history calls work as listed; the download endpoint is the one
-below and answers 403 `err_f0` ("no valid scope provided") for a key without
-the Downloads API scope. Not yet seen live: the match call's `demo_url`, the
-download response, and a demo body. The recorded fixtures in
-`test/fixtures/faceit/` copy these shapes; a mismatch fails with a message
-naming the call and the field (e.g. `FACEIT match history: field "items"
-missing`), so fix the field here, in the code and in the fixture together,
-then run `pnpm test`.
+**Status (2026-12-14).** croclipper no longer fetches FACEIT demos. Both
+routes are blocked for good: the Data API key has no Downloads API scope
+(403 `err_f0`, below), and the browser route hits FACEIT's Cloudflare bot
+check (diagnosed 2026-10-24/25, below). Left in place, the blocked source
+kept its checkpoint on any match never downloaded by hand, so after 200
+newer matches every `pnpm grab` failed. FACEIT demos come through the
+folders source: "Watch demo" in the FACEIT client (or the match room) saves
+the file in CS2's `game/csgo/` or in Downloads, and `pnpm grab` takes it in.
 
-All calls send `Authorization: Bearer <FACEIT_API_KEY>`. HTTP 401/403 is
-reported as "API key rejected or lacks access", except on the download
-endpoint (below).
+**Still in use**, with `FACEIT_API_KEY` (`src/ingest/faceit.ts`): `pnpm
+grab` records when the player's matches finished in
+`state/sources/matches.json` (the library's and `pnpm week`'s match dates),
+and `pnpm friends` lists the roster's matches (`src/ingest/friends.ts`).
+Only the two calls below; every field read is checked, so a changed shape
+fails with a message naming the call and the field (e.g. `FACEIT match
+history: field "items" missing`): fix the field here, in the code and in
+the fixture (`test/fixtures/faceit/`) together, then run `pnpm test`. Both
+checked live on 2026-10-15. All calls send `Authorization: Bearer
+<FACEIT_API_KEY>`; HTTP 401/403 is reported as "API key rejected or lacks
+access".
 
-| Step | Request | Fields read | Fixture | Live |
-|---|---|---|---|---|
-| Player | `GET https://open.faceit.com/data/v4/players?game=cs2&game_player_id=<STEAM_ID64>` | `player_id` (string); `nickname` (string, optional, `pnpm friends` only). 404 = no FACEIT CS2 account for that SteamID | `player.json` | yes |
-| History | `GET https://open.faceit.com/data/v4/players/<player_id>/history?game=cs2&offset=<n>&limit=20` | `items[]` (newest first): `match_id` (string), `status` (string, optional; `finished` is taken, `cancelled` / `aborted` skipped, anything else waited on), `finished_at` (unix seconds, optional) | `history.json` | yes |
-| Match | `GET https://open.faceit.com/data/v4/matches/<match_id>` | `demo_url` (array of strings; the first is used). Missing, `null` or empty = demo not uploaded yet | `match.json` | not yet |
-| Download | `POST https://open.faceit.com/download/v2/demos/download` with body `{"resource_url": "<demo_url[0]>"}` | `payload.download_url` (string, a signed URL) | `download-url.json` | 403 `err_f0` without the scope |
-| Demo | `GET <download_url>` (no auth header) | the body: a `.dem.gz` (or `.dem.zst` / `.dem.bz2` / `.dem`, taken from the URL's path) | generated in `test/faceit.test.ts` | not yet |
+| Step | Request | Fields read | Fixture |
+|---|---|---|---|
+| Player | `GET https://open.faceit.com/data/v4/players?game=cs2&game_player_id=<SteamID64>` | `player_id` (string); `nickname` (string, optional, `pnpm friends` only). 404 = no FACEIT CS2 account for that SteamID | `player.json` |
+| History | `GET https://open.faceit.com/data/v4/players/<player_id>/history?game=cs2&offset=<n>&limit=20` | `items[]` (newest first): `match_id` (string, `[A-Za-z0-9-]`, at most 64 chars), `status` (string, optional; `pnpm friends` leaves `cancelled` / `aborted` out), `finished_at` (unix seconds, optional; a match without it gets no date yet) | `history.json` |
+
+Match dates: history is read 20 a page and stops at the first page that
+adds no new date, at the end of history, or after 200 matches. There is
+no checkpoint, so nothing can pin a later run; a dry run writes nothing.
+
+## The removed fetch (record of why)
+
+Everything below describes code removed 2026-12-14
+(`src/ingest/sources/faceit.ts`, `src/ingest/sources/faceit-browser.ts`,
+`pnpm grab --browser` / `--last` / `--login`, `config.json` →
+`sources.faceit`, the Playwright dependency), kept as the record of what
+was tried and why it stopped. The calls it added to the two
+above:
+
+| Step | Request | Fields read | Live |
+|---|---|---|---|
+| Match | `GET https://open.faceit.com/data/v4/matches/<match_id>` | `demo_url` (array of strings; the first is used). Missing, `null` or empty = demo not uploaded yet | never seen |
+| Download | `POST https://open.faceit.com/download/v2/demos/download` with body `{"resource_url": "<demo_url[0]>"}` | `payload.download_url` (string, a signed URL) | 403 `err_f0` without the scope |
+| Demo | `GET <download_url>` (no auth header) | the body: a `.dem.gz` (or `.dem.zst` / `.dem.bz2` / `.dem`, taken from the URL's path) | never seen |
 
 **The Downloads API is a separate scope.** FACEIT grants it per application
 (docs.faceit.com/getting-started/Guides/download-api; apply at
@@ -34,7 +56,7 @@ the next `pnpm grab` fetches them. Until then the folders source (CS2's
 `game/csgo/`, where the FACEIT client's "Watch demo" saves demos, and
 `~/Downloads`) is the way in.
 
-## The browser path (blocked since 2026-10-24)
+### The browser path (blocked since 2026-10-24)
 
 FACEIT declined the Downloads API for non-commercial use, so demos came
 through the user's own logged-in FACEIT session instead, doing the click the user
@@ -97,7 +119,7 @@ case FACEIT drops the check.
   (230-394 MB each), no verification shown; 4 ingested, 1 already in the
   store from a Downloads copy. Last working run: before 2026-10-24.
 
-## Behaviour the code adds on top
+### Behaviour the removed source added on top
 
 - `state/sources/faceit.json` holds the player id, a hash of the SteamID64
   it was resolved for (state for another id or player is refused), and the checkpoint

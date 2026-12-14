@@ -65,10 +65,6 @@
     "bloopers": { "minScore": 50 }
   },
   "sources": {
-    "faceit": {
-      "maxMatchesPerRun": 5,
-      "pauseSeconds": [4, 8]
-    },
     "valve": {
       "maxMatchesPerRun": 5
     }

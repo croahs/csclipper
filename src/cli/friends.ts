@@ -7,7 +7,7 @@ import path from "node:path";
 import { ROOT, Refusal, loadRoster } from "../config.ts";
 import { DEMOS_DIR, readRegistry } from "../ingest/index.ts";
 import { formatFriends, friendsReport } from "../ingest/friends.ts";
-import { NO_KEY, httpTransport } from "../ingest/sources/faceit.ts";
+import { NO_KEY, httpTransport } from "../ingest/faceit.ts";
 
 const args = process.argv.slice(2);
 const lastAt = args.indexOf("--last");
@@ -19,7 +19,7 @@ let redact = redactSteamIds;
 try {
   const env = existsSync(path.join(ROOT, ".env")) ? parseEnv(readFileSync(path.join(ROOT, ".env"), "utf8")) : {};
   const apiKey = env.FACEIT_API_KEY?.trim();
-  if (!apiKey) { console.error(NO_KEY.replace("nothing fetched", "nothing to list")); process.exit(1); }
+  if (!apiKey) { console.error(NO_KEY.replace("nothing looked up", "nothing to list")); process.exit(1); }
   const roster = loadRoster();
   // A rejection reason or an error can carry any text (an archive's entry names): no SteamID64 or key leaves.
   redact = (text) => redactSteamIds([...roster, apiKey].reduce((s, v) => s.split(v).join("<redacted>"), text));

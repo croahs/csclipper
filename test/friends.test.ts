@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formatFriends, friendsReport } from "../src/ingest/friends.ts";
-import type { Transport } from "../src/ingest/sources/faceit.ts";
+import type { Transport } from "../src/ingest/faceit.ts";
 
 const A = "76561190000000001", B = "76561190000000002", C = "76561190000000003"; // fake
 const mid = (n: number) => `1-${n.toString(16).padStart(8, "0")}-0000-4000-8000-000000000000`;
@@ -24,8 +24,6 @@ function fake(players: Record<string, { id: string; nickname: string; items: Ite
       const off = Number(u.searchParams.get("offset")), lim = Number(u.searchParams.get("limit"));
       return { status: 200, body: { items: p.items.slice(off, off + lim) } };
     },
-    async postJson() { throw new Error("not used"); },
-    async download() { throw new Error("not used"); },
   };
   return { t, calls };
 }

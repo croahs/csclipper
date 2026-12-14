@@ -22,5 +22,3 @@ pnpm ...
 **If a render failed:** the matching entry from `state/failures.json`, and the
 `console.log` from that attempt's folder under `state/render/`.
 
-**If a FACEIT download failed:** the message, and the screenshot it names in
-`state/browser-failures/` (check it for anything you do not want public first).

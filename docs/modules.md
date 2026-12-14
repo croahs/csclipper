@@ -11,8 +11,7 @@ Set up matchmaking.cmd         (double-click: pnpm prep --valve, window stays op
 pnpm prep                      (first time on a PC: tools, .env; pnpm check reports only)
 pnpm prep --valve              (only the three Valve matchmaking .env values: where to get them, asks for the unset ones)
 pnpm check
-pnpm grab [--dry-run] [--browser] [--last <n>]
-pnpm grab --login
+pnpm grab [--dry-run]
 pnpm go [--dry-run] [--retry-failed] [--repost] [--settle-existing] [--no-reels] [--timeout <s>]
 pnpm film [--dry-run] [--retry-failed] [--repost] [--timeout <s>]   (pnpm go --film: each roster player's top highlights and bloopers, Film below)
 pnpm film masters [--dry-run]  (edit-grade .mov of every clip ticked Film; Masters below)
@@ -513,7 +512,7 @@ never changed. Both forms end with one line per requirement (Node, Steam,
 CS2, the `.env` keys, HLAE, the FFmpeg HLAE captures through, the FFmpeg
 post encodes with and whether it has NVENC, the POV account's saved CS2
 convars, which account Steam is logged in with, cs2.exe / HLAE.exe
-running, a browser for `--browser`), never an ID or a key, and exit 1
+running), never an ID or a key, and exit 1
 when a required one is missing.
 
 `pnpm grab` (PLAN.md's `pnpm fetch`; pnpm's own `fetch` command takes that
@@ -523,23 +522,11 @@ demos, read-only, from watched folders (default CS2's `game/csgo/`, where
 the FACEIT client's "Watch demo" and manual downloads land, its `replays/`,
 where the Watch tab's downloads land, and `~/Downloads`; `config.json` →
 `sources.folders.dirs` overrides; not recursive), skipping
-any whose content is already in the store; **faceit** (with
-`FACEIT_API_KEY`) lists new FACEIT matches and downloads their demos, by
-the Downloads API (needs a scope FACEIT did not grant) or, with `--browser`
-(or `config.json` → `sources.faceit.via: "browser"`), through the user's
-logged-in FACEIT session in the installed Chrome or Edge, signed in once
-with `pnpm grab --login` (`docs/faceit-api.md`); since 2026-10-24 that
-click runs a Cloudflare bot check that fails in the automated browser, so
-the source stops within 30 s of the click with every new match pending
-and its room link printed, and the demo is downloaded by hand (below). `--last <n>` backfills
-instead: the demos of the last n FACEIT matches through the browser
-session, oldest first, one at a time with a random 4–8 s pause (`sources.faceit.pauseSeconds`) between
-downloads, skipping matches already in the store (match id in a stored
-file name; ingest drops content duplicates) and stopping on the first
-failure with a screenshot in `state/browser-failures/`; a rerun resumes
-(`state/sources/faceit-backfill.json`). A pending FACEIT match is printed
-with its room link: "Download demo" there lands the file in Downloads,
-where the folders source picks it up on the next run. **valve** (with
+any whose content is already in the store. FACEIT demos come only this
+way, after the user's own "Watch demo" click in the FACEIT client:
+croclipper's own FACEIT fetch was removed 2026-12-14, both its routes
+being blocked (no Downloads API scope; a Cloudflare bot check in the
+automated browser; `docs/faceit-api.md`). **valve** (with
 `STEAM_WEB_API_KEY`, `STEAM_MATCH_AUTH_CODE`, `STEAM_LAST_SHARE_CODE`)
 walks the main account's share codes after the last one handled
 (`state/sources/valve.json`; the start code itself is not fetched), at
@@ -579,9 +566,14 @@ the game never downloads that match again; that is the one write under
 that is not complete (no valid `DEM_FileInfo` at the header's offset:
 cut short or still being written) is pending in the folders source and
 rejected by ingest as "incomplete demo" (`demoIncomplete` in
-`src/parse/fileinfo.ts`). Pending items are
-not failures; exit 1 means a source failed or ingest rejected a file, 3
-a fetch launch's cleanup was not verified.
+`src/parse/fileinfo.ts`). After the sources, with `FACEIT_API_KEY`, grab
+records when the player's recent FACEIT matches finished
+(`state/sources/matches.json`, match id to unix seconds; the library's and
+`pnpm week`'s match dates): history newest first, 20 a page, until a page
+adds no new date, the end of history or 200 matches; no checkpoint, a dry
+run writes nothing (`src/ingest/faceit.ts`). Pending items are
+not failures; exit 1 means a source or the FACEIT date lookup failed or
+ingest rejected a file, 3 a fetch launch's cleanup was not verified.
 
 `pnpm friends [--last <n>] [--missing]` (`src/ingest/friends.ts`,
 `src/cli/friends.ts`) answers which of the roster's matches the store
@@ -591,7 +583,7 @@ holds. Read-only, with `FACEIT_API_KEY`: for `STEAM_ID64` and each
 out, merged by match id (a match played together is one line naming
 everyone; a finished state from any history wins), running ones on top, then newest
 first in local time; `--missing` shows only finished matches not held. A match is **have** when its id is in
-a stored demo's file name (the test `pnpm grab` uses), **REJECTED** when
+a stored demo's file name, **REJECTED** when
 it is only in a `demos/rejected/` file name (the first line of its
 `.reason.txt` shown), else **MISSING**, with its room link for "Watch
 demo" / "Download demo" by hand. A player is named by FACEIT nickname,
@@ -676,8 +668,8 @@ the spectated player (docs/spikes.md, M0.2 open items).
 | `setup.ps1`, `GUIDE.md` | the one-line bootstrap (`irm … | iex`: winget for git and Node, corepack or pnpm's installer for pnpm, clone or fast-forward pull of a checkout of this repo, `pnpm prep`, every exit code checked, nothing installed when winget is missing) and the step-by-step guide it points to |
 | `scoring.json`, `scoring.film.json` | ranking weights, and `pnpm film`'s own (same shape); tuning and current picks in `docs/scoring-notes.md` |
 | `src/cli/go.ts`, `src/cli/clip.ts`, `src/cli/moments.ts` | the entries |
-| `src/ingest/` | watch folder (`index.ts`, with the first-full-packet fix in `full-packet.ts`), the source contract (`sources.ts`), sources (`sources/folders.ts`, `sources/faceit.ts` with its browser path `sources/faceit-browser.ts`, `sources/valve.ts` with its CS2 fetch launch `sources/valve-fetch.ts`) |
-| `test/` | `pnpm test`: FACEIT source against recorded fixtures (`test/fixtures/faceit/`), the Valve source against a fake Web API and fetcher, and the folders source on temp folders; no network, no game launch |
+| `src/ingest/` | watch folder (`index.ts`, with the first-full-packet fix in `full-packet.ts`), the source contract (`sources.ts`), sources (`sources/folders.ts`, `sources/valve.ts` with its CS2 fetch launch `sources/valve-fetch.ts`), the FACEIT Data API reads for match dates and `pnpm friends` (`faceit.ts`, `friends.ts`) |
+| `test/` | `pnpm test`: FACEIT match dates against recorded fixtures (`test/fixtures/faceit/`), the Valve source against a fake Web API and fetcher, and the folders source on temp folders; no network, no game launch |
 | `src/queue/` | the batch and its job ledger (`index.ts`); one clip job, shared by `pnpm clip` and the batch (`job.ts`) |
 | `src/library/page.html`, `page.ts` | the library page template and its writer |
 | `src/film/` | `bloopers.ts` the blooper detector, its settings, the overlap pick and the blooper id; `track.ts` the position/view track, its cache and the parse a blooper pass uses (`parseAnyPov`); `select.ts` the film selection (top N per player); `masters.ts` `pnpm film masters` (plan, key, span, unit, mux) |

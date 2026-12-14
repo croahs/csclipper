@@ -64,7 +64,7 @@ or more, or the single best when none does; deaths reel; kills reel)
 without asking; see AGENTS.md "The standing order". It asks every configured source
 for matches newer than the last one it saw, downloads the demos it
 does not have into `demos/inbox/`, and the normal pipeline takes over.
-State per source (last FACEIT match id, last Valve share code) lives
+State per source (the last Valve share code) lives
 in `state/`. It runs on demand, not on a schedule, because the Valve
 route needs a Steam session on the alt and must not collide with
 rendering or with Peder playing.
@@ -75,10 +75,12 @@ rendering or with Peder playing.
   unpacked `.dem`, and registers it in `state/demos.json`.
 - **FACEIT**: click "Watch demo" in the FACEIT client or the match
   room; the file lands in CS2's folder or in Downloads, and `pnpm grab`
-  takes it in through the folders source. With a free FACEIT API key in
-  a local `.env` (never committed), `pnpm grab` also prints each pending
-  match with its room link. The automated browser download is blocked by
-  FACEIT's bot check (M5).
+  takes it in through the folders source. croclipper fetches no FACEIT
+  demo itself: that fetch was removed 2026-12-14, both its routes being
+  blocked (M5). With a free FACEIT API key in a local `.env` (never
+  committed), `pnpm grab` records the matches' finish times for the
+  library's dates, and `pnpm friends` lists the roster's matches with
+  room links for the missing ones.
 - **Valve matchmaking**: demos live ~30 days; the official route is
   the in-game Watch tab. The automation is two steps. (a) The Steam
   Web API `GetNextMatchSharingCode` walks forward from the last known
@@ -817,14 +819,14 @@ controller must seek backwards between takes (a backward
 After the victim's death the take shows what the game gives a dead
 player, normally the death camera; that is accepted.
 
-**M4. Sources and polish.** FACEIT auto-download, overlays, killfeed,
+**M4. Sources and polish.** FACEIT auto-download (built, then removed
+2026-12-14: M5), overlays, killfeed,
 montage builder (built 2026-11-10, `pnpm week`; a fragmovie cut to music since 2026-11-11), OBS fallback, Valve GC download.
 
 **M5. Sharing** (decided 2026-10-25). Other players run it on their
 own Windows PC from the public repo (github.com/croahs/csclipper).
 Still one player per install, no accounts, no service. Nobody needs
-Claude, Claude for Chrome or any AI tool: the FACEIT browser path is
-Playwright driving the user's own Chrome or Edge profile.
+Claude, Claude for Chrome or any AI tool.
 
 Decisions:
 
@@ -838,13 +840,15 @@ Decisions:
   "Watch demo" in the FACEIT client or the match room, the file lands
   in CS2's `game/csgo/` or in Downloads, `pnpm grab` copies it into the
   inbox and `pnpm go` makes the clips.
-  No key, no browser profile, no extra install. The automated browser
-  path is retired as the hands-off way: since 2026-10-24 FACEIT runs a
-  Cloudflare Turnstile check behind "Watch demo" that fails in the
-  Playwright-driven browser (diagnosed 2026-10-25, `docs/faceit-api.md`),
-  and nothing here answers a bot check. The code stays, stops within
-  30 s of the click as blocked and prints the room link; it comes back on
-  its own if FACEIT drops the check.
+  No key, no browser profile, no extra install. It is the only way:
+  croclipper's own FACEIT fetch was removed 2026-12-14 because both its
+  routes are blocked. The Downloads API needs a scope FACEIT grants per
+  application and declined for non-commercial use (a plain key gets 403
+  `err_f0`), and since 2026-10-24 a Cloudflare Turnstile check behind
+  "Watch demo" fails in the Playwright-driven browser (diagnosed
+  2026-10-25, `docs/faceit-api.md`); nothing here answers a bot check.
+  Left in place, the blocked source kept its checkpoint on any match not
+  downloaded by hand, so after 200 newer matches every `pnpm grab` failed.
 - Distribution: the one-line `setup.ps1` bootstrap (winget Node,
   corepack pnpm, clone; phase 3), or by hand `git clone`, `pnpm install`,
   `pnpm prep`. No installer, no
@@ -866,7 +870,8 @@ Phases:
    text. Verified on a machine that is not this one. The setup command
    touches tool paths that the launch uses, so Sol reviews it.
 2. **FACEIT for others.** Done 2026-10-25 for the diagnosis: the path
-   is blocked by a bot check, not a locator, and is retired (above).
+   is blocked by a bot check, not a locator; the fetch was removed
+   2026-12-14 (above).
    The library page dates a demo without a FACEIT date by the day it was
    added, labelled "added", so the key is never needed (2026-10-25).
 3. **Easy tier.** Done 2026-10-25, ahead of v1 feedback by Peder's

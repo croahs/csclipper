@@ -6,7 +6,7 @@ import path from "node:path";
 import { STATE_DIR } from "../config.ts";
 import type { DemoRecord } from "../ingest/index.ts";
 
-const MATCHES = path.join(STATE_DIR, "sources", "matches.json"); // FACEIT match id -> finished_at (unix s)
+export const MATCHES = path.join(STATE_DIR, "sources", "matches.json"); // FACEIT match id -> finished_at (unix s), written by pnpm grab (src/ingest/faceit.ts)
 const MATCH_ID = /1-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
 
 /** FACEIT match id -> finished_at (unix seconds), as pnpm grab recorded them; {} when none. */

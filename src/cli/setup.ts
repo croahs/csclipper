@@ -23,7 +23,6 @@ import { activeSteamId64, steamPath } from "../steam.ts";
 import { PINNED_FFMPEG, ffmpegVersion, nvencFfmpeg, postFfmpeg } from "../post/ffmpeg.ts";
 import { toolVersions } from "../render/versions.ts";
 import { imageRunning } from "../render/controller/processes.ts";
-import { findBrowser } from "../ingest/sources/faceit-browser.ts";
 import { sha256File } from "../parse/clip-facts.ts";
 
 const checkOnly = process.argv.includes("--check");
@@ -341,8 +340,6 @@ function report(env: EnvFile, found: { steam?: string; cs2?: string }): Row[] {
   else warn("Steam is logged in with an account that is neither STEAM_ID64 nor RENDER_STEAM_ID64");
   for (const img of ["cs2.exe", "HLAE.exe"]) if (imageRunning(img)) warn(`${img} is running; close it before pnpm go`);
 
-  const b = findBrowser();
-  info(b ? `${b.name} found (for pnpm grab --login)` : "no Chrome or Edge found (only pnpm grab --login needs one)");
   return rows;
 }
 

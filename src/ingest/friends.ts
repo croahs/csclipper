@@ -1,10 +1,9 @@
 // pnpm friends: which recent FACEIT matches of the roster (STEAM_ID64 and FILM_STEAM_ID64S) the
 // store holds and which it lacks. Read-only: it lists match history through the Data API and
-// compares match ids with the stored demos' file names (FACEIT names a demo <match id>-1-1.dem…,
-// the FACEIT sources faceit-<match id>…), the same test pnpm grab uses. Nothing is downloaded or
+// compares match ids with the stored demos' file names (FACEIT names a demo <match id>-1-1.dem…;
+// croclipper's FACEIT fetch, removed 2026-12-14, saved faceit-<match id>…). Nothing is downloaded or
 // written. Valve matchmaking is not covered: a friend's matches need that friend's match auth code.
-import { API, MATCH_ID, TERMINAL, check, obj, str, type Transport } from "./sources/faceit.ts";
-import { ROOM_URL } from "./sources/faceit-browser.ts";
+import { API, MATCH_ID, ROOM_URL, TERMINAL, check, obj, str, type Transport } from "./faceit.ts";
 
 const PAGE = 20;
 export const MAX_LAST = 100;
