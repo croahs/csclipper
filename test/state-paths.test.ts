@@ -30,8 +30,11 @@ test("fromStored: relative resolves under the root; an absolute path that exists
   assert.equal(fromStored(path.join(old, "state", "render", "cd", "1", "hlae", "audio.wav"), "state/render", root), here("state", "render", "cd", "1", "hlae", "audio.wav"));
   assert.ok(ours);
   // No such subtree in the path: as it is. Either separator works.
-  assert.equal(fromStored("C:\\elsewhere\\video.mp4", "state/render", root), "C:\\elsewhere\\video.mp4");
-  assert.equal(fromStored("C:/old/state/render/launch-a-1/hlae/take0001/audio.wav", "state/render", root), here("state", "render", "launch-a-1", "hlae", "take0001", "audio.wav"));
+  // Windows absolute paths are only absolute on Windows.
+  if (process.platform === "win32") {
+    assert.equal(fromStored("C:\\elsewhere\\video.mp4", "state/render", root), "C:\\elsewhere\\video.mp4");
+    assert.equal(fromStored("C:/old/state/render/launch-a-1/hlae/take0001/audio.wav", "state/render", root), here("state", "render", "launch-a-1", "hlae", "take0001", "audio.wav"));
+  }
 });
 
 test("tailUnder: the components after the last occurrence, case-insensitive on the subtree", () => {

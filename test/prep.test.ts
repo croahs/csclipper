@@ -32,7 +32,7 @@ test(".env editing: comments, order and line endings kept, set lines replaced in
   assert.equal(env.changed, true);
   assert.equal(envText(env), "# a comment\r\nSTEAM_ID64=76561198000000001\r\nRENDER_STEAM_ID64=1\r\nCS2_EXE=C:\\Program Files (x86)\\Steam\\new\\cs2.exe\r\nHLAE_EXE='C:\\Games#1\\hlae\\HLAE.exe'\r\n");
   // What was written reads back as the same values, through the parser the identities use (config.ts).
-  assert.deepEqual(parseEnv(envText(env)), { STEAM_ID64: "76561198000000001", RENDER_STEAM_ID64: "1", CS2_EXE: "C:\\Program Files (x86)\\Steam\\new\\cs2.exe", HLAE_EXE: "C:\\Games#1\\hlae\\HLAE.exe" });
+  assert.deepEqual({ ...parseEnv(envText(env)) }, { STEAM_ID64: "76561198000000001", RENDER_STEAM_ID64: "1", CS2_EXE: "C:\\Program Files (x86)\\Steam\\new\\cs2.exe", HLAE_EXE: "C:\\Games#1\\hlae\\HLAE.exe" });
   assert.equal(roundTrips(env), true);
   // What no line can carry is refused rather than written wrong.
   assert.throws(() => setLine(env, "HLAE_EXE", "C:\\it's\\HLAE.exe"), /cannot be written/);

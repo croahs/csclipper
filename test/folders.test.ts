@@ -85,7 +85,7 @@ test("dry run copies and records nothing", async () => {
   assert.throws(() => readdirSync(ctx.inbox));
 });
 
-test("zips: one with a demo is copied, one without is remembered and left alone", async () => {
+test("zips: one with a demo is copied, one without is remembered and left alone", { skip: process.platform !== "win32" && "Windows only: unpacks zips with the system tar.exe" }, async () => {
   const { watch, ctx } = setup();
   const { execFileSync } = await import("node:child_process");
   const tmp = mkdtempSync(path.join(tmpdir(), "croclip-zip-"));

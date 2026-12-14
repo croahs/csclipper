@@ -46,7 +46,7 @@ test("archives and duplicates are deleted once the store holds their content; ba
   assert.equal(Object.keys(readRegistry(path.join(root, "state", "demos.json"))).length, 3);
 });
 
-test("a zip of demos only is deleted; a zip that also holds other files is kept in ingested/, since those were never unpacked", async () => {
+test("a zip of demos only is deleted; a zip that also holds other files is kept in ingested/, since those were never unpacked", { skip: process.platform !== "win32" && "Windows only: unpacks zips with the system tar.exe" }, async () => {
   const { root, put, ls } = setup();
   const src = path.join(root, "src");
   mkdirSync(src);
