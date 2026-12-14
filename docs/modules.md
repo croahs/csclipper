@@ -13,8 +13,8 @@ pnpm prep --valve              (only the three Valve matchmaking .env values: wh
 pnpm check
 pnpm grab [--dry-run] [--browser] [--last <n>]
 pnpm grab --login
-pnpm go [--dry-run] [--retry-failed] [--repost] [--settle-existing] [--no-reels]
-pnpm film [--dry-run] [--retry-failed] [--repost]   (pnpm go --film: each roster player's top highlights and bloopers, Film below)
+pnpm go [--dry-run] [--retry-failed] [--repost] [--settle-existing] [--no-reels] [--timeout <s>]
+pnpm film [--dry-run] [--retry-failed] [--repost] [--timeout <s>]   (pnpm go --film: each roster player's top highlights and bloopers, Film below)
 pnpm film masters [--dry-run]  (edit-grade .mov of every clip ticked Film; Masters below)
 pnpm moments "<demo.dem>" [--pov <steamid64>]
 pnpm bloopers "<demo.dem>" [--ids <steamid64,steamid64>] [--all]   (the demo's bloopers as a table; default players: the film roster)
@@ -383,7 +383,7 @@ without either gives the data it always did. Tested in
 `test/stars.test.ts`, `test/film-bloopers.test.ts` and
 `test/film-select.test.ts` (picks).
 
-**Best of the week** (`src/week/`, `src/cli/week.ts`, `src/cli/music.ts`;
+**Best of the week** (`src/week/`, `src/cli/week.ts`;
 PLAN.md §6 has the rules). `pnpm week [<yyyy-Www>]` writes
 `library/montage/<yyyy>-W<ww>.mp4`, a fragmovie: the week's top
 highlights (`config.json` → `montage.top`, 10; `--top` for one run) cut
@@ -413,13 +413,13 @@ ducking and the limiter. Reuse is the share rule: the key in the file's
 `comment` tag, nothing in `index.json`. Exit 2: fewer than 2 clips, or
 no track (put an audio file in `music/`; `--no-music` cuts on a
 fixed 0.6 s grid). Measured 2026-11-11 on 2026-W46 with the bar
-grid and 0.65/0.4 s shots (1920×1080@60): Smash It (then the default track) 174.93
+grid and 0.65/0.4 s shots (1920×1080@60): Smash It (the bundled default of the time, removed 2026-11-30) 174.93
 BPM from 65.86 s in the track, 52.13 s, 10 clips, 30 shots, 36 kills
 (41 a minute), one merged shot (#251), 76 s to cut and encode, 124.4
 MB; WOAH 52.12 s, 10 clips, 30 shots, 41 kills a minute; Slam (136
 BPM, 1.765 s bars) 58.23 s, 9 clips (#254 dropped for the cap), 24
 shots, 34 kills a minute, four merged shots. A second run reuses the
-file in about 6 s. Loudness of the default: -14.8 LUFS integrated,
+file in about 6 s. Loudness of that track: -14.8 LUFS integrated,
 true peak -3.1 dBTP, LRA 2.6 LU; the music alone (the card) -19.3 dB
 RMS, the game audio alone -23.9 dB RMS over the shots, the mix -16.0
 dB RMS there. Beat grid against FFmpeg's own `lowpass=f=150` (kick
@@ -496,8 +496,7 @@ summary, and is inlined into `page.html` with its types stripped
 `test/deathmap.test.ts` run the same code. A death's reel link is
 `index.html#clip=<no>&t=<s>`, `t` the take's start inside the reel (the
 sum of the earlier takes' `render.windows`), left out when the windows
-do not add up to the reel's `seconds` within 0.5 s; the library page
-does not read that hash yet. Opened from disk; drawn on one canvas.
+do not add up to the reel's `seconds` within 0.5 s. Opened from disk; drawn on one canvas.
 
 `pnpm prep` (PLAN.md M5; pnpm's own `setup` and `doctor` commands take the
 obvious names, so `pnpm check` is the report-only form) makes a PC ready:

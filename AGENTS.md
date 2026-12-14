@@ -51,7 +51,7 @@ the picked clips, an explicit naming as the re-render rule below asks.
   own opt-in, which `pnpm check` warns about. The controller reads
   the logged-in Steam user from the registry
   (`HKCU\Software\Valve\Steam\ActiveProcess\ActiveUser`) and refuses
-  to launch on any account but `RENDER_STEAM_ID64`, when CS2 is already running, while
+  to launch on any account but `RENDER_STEAM_ID64`, when CS2 or HLAE is already running, while
   the FACEIT client's anti-cheat runs (it stops HLAE from creating
   cs2.exe, 2026-10-25), or without `-insecure`. HLAE is started only by the controller, which
   kills the game process when the job ends. The fetch launch (`pnpm

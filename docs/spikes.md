@@ -232,6 +232,10 @@ Refusals tested, each exit 2 with no output folder and no launch:
 | a process named `cs2.exe` running (a renamed `PING.EXE`) | refusing: CS2 is already running — the process was left alone |
 | second job while a job's own CS2 ran (earlier controller version) | refusing: CS2 is already running; the running job finished normally |
 
+The main-account refusal was lifted 2026-11-30: naming the main account
+in `RENDER_STEAM_ID64` is now the user's own opt-in, which `pnpm check`
+warns about (AGENTS.md, Rules).
+
 Not tested against a CS2 Peder started himself (by rule); the check is
 by image name, so it does not depend on who started the game.
 

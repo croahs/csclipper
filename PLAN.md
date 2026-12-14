@@ -7,8 +7,9 @@ in a local library.
 Status: built through M3, with both reels and M6. M5 is built; its check
 on a PC that is not this one is open. M4 is built in part: the sources,
 the reel overlays and the montage builder (`pnpm week`) are in, the
-OBS fallback is not, and M6 replaced the Valve GC download. See `docs/modules.md`
-for the code and the decisions made while building.
+OBS fallback is not, and M6 replaced the Valve GC download. Added since:
+film mode (bloopers, picks, masters), the death map and VR copies. See
+`docs/modules.md` for the code and the decisions made while building.
 Written 2026-10-14 by Fable,
 reviewed the same day by GPT-6 Astra; the review's accepted findings are
 folded in below, so this is the version to build from.
@@ -454,10 +455,9 @@ FFmpeg only:
     the track to mono 22.05 kHz PCM; the onset envelope is log-energy
     flux in an 11.6 ms trailing window every 2.9 ms, the low band
     (two 150 Hz biquads, the kick) weighted 0.6 and the full band 0.4.
-    Tempo: with the manifest's BPM as prior, the best fold of the
-    envelope onto the beat period within ±1.5 % of it (so half and
-    double time cannot happen); without one, the strongest
-    autocorrelation lag in 80–190 BPM, then the same ±1.5 % fit.
+    Tempo: the strongest autocorrelation lag in 80–190 BPM, then the
+    best fold of the envelope onto the beat period within ±1.5 % of it
+    (so half and double time cannot happen).
     Phase: the fold's peak. Bar phase: of the four beats, the one with
     the most low-band onset. Start: the bar line opening the loudest
     stretch of the needed bars (a bonus for a jump in loudness into
@@ -756,27 +756,7 @@ parse step called from Node, or switch), not an automatic switch.
 Dependencies on the machine: CS2 (Steam), HLAE, FFmpeg. Nothing else
 installed globally.
 
-Layout:
-
-```
-croclipper/
-  src/ingest/   watch folder, sources/ (folders, faceit, valve + valve-fetch)
-  src/parse/    demoparser2 wrapper, identity + time mapping, events
-  src/score/    round context, clusters, scoring.json
-  src/clip/     clip spec generation
-  src/render/   controller/ (state machine, cfg generation), capture/hlae (the OBS fallback is not built)
-  src/post/     ffmpeg trim, fades, reel overlays, the even-sound chain
-  src/library/  index writer, static page template, stars, filters, the match-date rule
-  src/share/    derived copies of a clip: share, vertical, cut
-  src/week/     best of the week (the fragmovie: selection, shots, beats, music)
-  music/        the user's tracks and their beat caches (gitignored)
-  src/deathmap/ the death map page
-  demos/inbox/  you drop demos here
-  state/        per-demo parse + moments (gitignored)
-  library/      output mp4s + index, and the derived folders share/, vertical/, cuts/, vr/, montage/ (gitignored)
-  docs/spikes.md  results of M0, with the exact commands that worked
-  AGENTS.md     operating rules; CLAUDE.md one-line adapter
-```
+Layout: `docs/modules.md`, Where things are.
 
 ## Milestones
 
@@ -865,9 +845,9 @@ Decisions:
   and nothing here answers a bot check. The code stays, stops within
   30 s of the click as blocked and prints the room link; it comes back on
   its own if FACEIT drops the check.
-- v1 distribution is `git clone`, `pnpm install`, `pnpm prep`. A
-  one-line PowerShell bootstrap (winget Node, corepack pnpm, clone) comes
-  after two or three people have gone through v1. No installer, no
+- Distribution: the one-line `setup.ps1` bootstrap (winget Node,
+  corepack pnpm, clone; phase 3), or by hand `git clone`, `pnpm install`,
+  `pnpm prep`. No installer, no
   bundled exe at this scale.
 
 Phases:
@@ -935,20 +915,8 @@ matchmaking.cmd`. Still open: a three-code launch, and an end-to-end
 
 ## Who does what
 
-Per `~/.claude/01-model-map.md`. The main session keeps the concept,
-the seams and the assembly; cheaper models get pieces.
-
-| Work | Model |
-|---|---|
-| Plan, scoring design, clip-boundary rules, controller interface | Fable (main session) |
-| Second opinion on this plan before M0 starts | GPT-6 Astra (done 2026-10-14) |
-| M0 gates, M1–M4 implementation, library page, docs | Opus |
-| Bounded pieces with a clear done-criterion (FFmpeg post step, FACEIT client) | Sonnet |
-| Review of every Opus/Sonnet change before it is called done; verifying gate claims on this machine | GPT-6.1 Sol |
-| Parallel reads (CS Demo Manager source, HLAE wiki), extraction, screenshots | Haiku, never in project code or docs |
-
-The render controller and anything touching the game install or Steam
-launch options counts as hard to undo: Sol reviews before it lands.
+AGENTS.md: roles from `~/.claude/01-model-map.md`, and the Sol review
+for the render controller and anything touching the game.
 
 ## Open decisions
 
