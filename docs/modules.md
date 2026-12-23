@@ -124,6 +124,22 @@ by a run: the no-record rule above still holds. Tested in
 `test/film.test.ts`, `test/film-select.test.ts`,
 `test/film-bloopers.test.ts` and `test/film-picker.test.ts`.
 
+**Quiz rounds** (`src/quiz/select.ts`, pure). The guessing game's picker:
+`selectQuiz(roster, candidates)` takes the roster's opaque player keys
+(`povKey`, never a SteamID; a player without candidates included) and
+scored highlights shaped as `pnpm film` ranks them, plus player, demo and
+round. Deleted ones and those under the bound (40, as `film.minScore`)
+fall out, a player's round in a demo counts once by its best clip, and
+every player gets his best two. Two players' views of the same round may
+both be in. Held clips count like any other.
+`questions` (`{ clip, player }`, shuffled) is all the page gets; the clip
+key `q1`, `q2`, ... is the place in that order, so a file named by it gives
+nothing away. `picks` ties each key to its moment, for whoever renders.
+A player short of rounds is in `missing` with how many; the quiz is then
+that much shorter, never padded, and the caller must say so. Not wired
+to a command yet. Tested in `test/quiz-select.test.ts`, which prints the
+made-up table it picks from.
+
 **Masters** (`src/film/masters.ts`, through `pnpm film masters`).
 `pnpm film masters [--dry-run]` makes an edit-grade file of every clip
 picked for the film (`library/film-picks.json`, Stars and filters
