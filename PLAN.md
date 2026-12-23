@@ -737,6 +737,16 @@ playback, so sound still waits for a gesture; an unknown number
 changes nothing. The parser is `src/library/hash.ts`, whose source
 `page.ts` inlines.
 
+Guessing game (Peder asked 2026-12-23): `library/quiz/index.html`, in
+Norwegian, shows a round and asks who is playing: a button per roster
+player, two clips each (six players, twelve questions), the clips in a
+new order every game. The answer shows only once the vote is locked; a
+right one is a point. The page knows a player as an opaque key and a
+name, a clip by a file name that gives nothing away; no SteamID reaches
+it. The footage is to show no skins, crosshair or nickname. So far the
+clips are silent test patterns; choosing and rendering the real rounds
+is not built.
+
 ## Stack
 
 **Decided: TypeScript on Node 22, pnpm, one package.**
@@ -771,6 +781,7 @@ croclipper/
   src/week/     best of the week (the fragmovie: selection, shots, beats, music)
   music/        the user's tracks and their beat caches (gitignored)
   src/deathmap/ the death map page
+  src/quiz/     the guessing game
   demos/inbox/  you drop demos here
   state/        per-demo parse + moments (gitignored)
   library/      output mp4s + index, and the derived folders share/, vertical/, cuts/, vr/, montage/ (gitignored)

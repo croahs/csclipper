@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hvem spiller?</title>
+<!-- The tab icon, inline so it also shows when the page is opened from disk (the library page's). -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315171a'/%3E%3Cpath d='M3 16Q16 3 29 16 16 29 3 16z' fill='%23f0a63a'/%3E%3Cellipse cx='16' cy='16' rx='2.4' ry='8' fill='%2315171a'/%3E%3C/svg%3E">
+<style>
+  /* The library page's palette, type and controls (src/library/page.html), plus right and wrong. */
+  :root {
+    --bg: #0e0f11;
+    --surface: #15171a;
+    --surface-2: #1c1f23;
+    --line: #272a30;
+    --text: #e6e8eb;
+    --muted: #979da6;
+    --accent: #f0a63a;
+    --accent-ink: #1a1306;
+    --accent-tint: rgba(240, 166, 58, 0.12);
+    --ok: #7fd08a;
+    --ok-tint: rgba(127, 208, 138, 0.14);
+    --err: #f0b3a8;
+    --err-tint: rgba(240, 179, 168, 0.12);
+    --radius: 6px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+    font: 16px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  h2:focus { outline: none; }
+
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 20px; }
+  h1 { font-size: 16px; font-weight: 650; margin: 0; }
+  header .stat { color: var(--muted); font-variant-numeric: tabular-nums; }
+  header .stat b { color: var(--text); font-weight: 650; }
+  header button { margin-left: auto; }
+  .quiet { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 5px 12px; font-size: 14px; }
+  .quiet:hover { border-color: #3a3f47; }
+  .test { margin: 0; padding: 7px 20px; font-size: 14px; color: var(--accent); background: var(--accent-tint); }
+
+  main { flex: 1; width: 100%; max-width: 1760px; margin: 0 auto; padding: 24px 20px; }
+  .round { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 28px; align-items: start; }
+  .shot { position: relative; background: #08090a; border-radius: 8px; overflow: hidden; }
+  .shot video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100vh - 150px); }
+  .shot p { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: var(--err); background: #08090a; }
+  h2 { font-size: 26px; font-weight: 650; line-height: 1.2; margin: 0 0 16px; text-wrap: balance; }
+  .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .names button {
+    min-height: 64px; padding: 8px 12px; font-weight: 600; overflow-wrap: anywhere;
+    background: var(--surface-2); border: 2px solid var(--line); border-radius: 8px;
+  }
+  .names button[aria-pressed="false"]:not(:disabled):hover { border-color: #4a505a; }
+  .names button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); }
+  .names button:disabled { color: var(--muted); }
+  .names button small { display: block; font-size: 13px; font-weight: 400; }
+  .names button.right { border-color: var(--ok); background: var(--ok-tint); color: var(--ok); }
+  .names button.wrong { border-color: var(--err); background: var(--err-tint); color: var(--err); }
+  .go { width: 100%; min-height: 54px; margin-top: 18px; border: 0; border-radius: 8px; font-weight: 650; background: var(--accent); color: var(--accent-ink); }
+  .go:not(:disabled):hover { background: #f4b45a; }
+  .go:disabled { background: var(--surface-2); color: var(--muted); }
+  /* The room for the verdict, and for the line under a name, is kept while voting, so nothing moves when the answer comes. */
+  .verdict { min-height: 3.2em; margin: 18px 0 0; font-size: 18px; }
+  .verdict b { display: block; font-size: 22px; }
+  .verdict.right b { color: var(--ok); }
+  .verdict.wrong b { color: var(--err); }
+
+  .end { max-width: 720px; margin: 0 auto; }
+  .end .total { font-size: 56px; font-weight: 700; line-height: 1.1; margin: 0; font-variant-numeric: tabular-nums; }
+  table { width: 100%; margin-top: 24px; border-collapse: collapse; }
+  th { text-align: left; font-size: 14px; font-weight: 600; color: var(--muted); }
+  th, td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  td:first-child { font-variant-numeric: tabular-nums; color: var(--muted); }
+  td.right { color: var(--ok); }
+  td.wrong { color: var(--err); }
+
+  @media (max-width: 860px) {
+    main { padding: 16px; }
+    .round { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .shot video { max-height: 50vh; }
+    .names { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hvem spiller?</h1>
+  <span class="stat">Klipp <b id="at"></b></span>
+  <span class="stat">Poeng <b id="points"></b></span>
+  <button class="quiet" id="restart" type="button">Start på nytt</button>
+</header>
+<p class="test" id="test" hidden>Testklipp: fargemønstre i stedet for spill, og fasiten er trukket tilfeldig.</p>
+<main>
+  <section class="round" id="round">
+    <div class="shot">
+      <video id="video" autoplay muted loop playsinline controls disablepictureinpicture controlslist="nodownload noremoteplayback"></video>
+      <p id="broken" hidden>Klippet kan ikke spilles av.</p>
+    </div>
+    <div>
+      <h2 id="ask" tabindex="-1">Hvem spiller her?</h2>
+      <div class="names" id="names"></div>
+      <p class="verdict" id="verdict" role="status"></p>
+      <button class="go" id="go" type="button"></button>
+    </div>
+  </section>
+  <section class="end" id="end" hidden>
+    <h2 id="endHead" tabindex="-1">Ferdig!</h2>
+    <p class="total" id="total"></p>
+    <button class="go" id="again" type="button">Spill på nytt</button>
+    <table>
+      <thead><tr><th scope="col">Klipp</th><th scope="col">Du gjettet</th><th scope="col">Fasit</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+"use strict";
+const QUIZ = /*__QUIZ__*/{};
+const $ = (id) => document.getElementById(id);
+const names = new Map(QUIZ.names);
+// votes[i] is the locked guess for order[i]; the points are always counted from it, so a clip scores once.
+let order, votes, guess, at;
+
+const points = () => votes.filter((v, i) => v === order[i].player).length;
+const locked = () => votes.length > at;
+
+function start() {
+  order = [...QUIZ.items];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  votes = [];
+  show(0);
+}
+
+function show(i) {
+  at = i;
+  guess = null;
+  const over = at >= order.length;
+  $("round").hidden = over;
+  $("end").hidden = !over;
+  if (over) { $("video").removeAttribute("src"); $("video").load(); showEnd(); }
+  else { $("broken").hidden = true; $("video").src = order[at].clip; draw(); }
+  $(over ? "endHead" : "ask").focus();
+}
+
+function drawStats() {
+  $("at").textContent = `${Math.min(at + 1, order.length)} av ${order.length}`;
+  $("points").textContent = points();
+}
+
+function draw() {
+  drawStats();
+  const answer = locked() ? order[at].player : null; // nothing on the page tells the answer before the vote
+  for (const b of $("names").children) {
+    const key = b.dataset.key, mine = key === guess, right = answer !== null && key === answer;
+    b.disabled = answer !== null;
+    b.setAttribute("aria-pressed", String(mine));
+    b.className = right ? "right" : answer !== null && mine ? "wrong" : "";
+    b.querySelector("small").textContent = answer === null ? "" : right && mine ? "Ditt svar, riktig" : right ? "Fasit" : mine ? "Ditt svar" : "";
+  }
+  const v = $("verdict");
+  v.replaceChildren();
+  v.className = "verdict";
+  if (answer !== null) {
+    const hit = guess === answer, head = document.createElement("b");
+    head.textContent = hit ? "Riktig!" : "Feil";
+    v.classList.add(hit ? "right" : "wrong");
+    v.append(head, `Det var ${names.get(answer)}.`);
+  }
+  $("go").disabled = guess === null;
+  $("go").textContent = answer === null ? "Lås svaret" : at + 1 < order.length ? "Neste klipp" : "Se resultatet";
+}
+
+function showEnd() {
+  drawStats();
+  $("total").textContent = `${points()} av ${order.length} riktige`;
+  $("rows").replaceChildren(...order.map((it, i) => {
+    const tr = document.createElement("tr");
+    for (const text of [i + 1, names.get(votes[i]), names.get(it.player)]) tr.insertCell().textContent = text;
+    tr.cells[1].className = votes[i] === it.player ? "right" : "wrong";
+    return tr;
+  }));
+}
+
+for (const [key, name] of names) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.key = key;
+  b.append(name, document.createElement("small"));
+  b.onclick = () => { guess = key; draw(); };
+  $("names").append(b);
+}
+$("go").onclick = () => {
+  if (locked()) return show(at + 1);
+  votes.push(guess);
+  draw();
+};
+$("video").onerror = () => { if ($("video").hasAttribute("src")) $("broken").hidden = false; };
+$("restart").onclick = $("again").onclick = start;
+$("test").hidden = !QUIZ.test;
+start();
+</script>
+</body>
+</html>

@@ -40,6 +40,7 @@ pnpm tidy
 pnpm unsettle <demo sha256 prefix | clip no>...
 pnpm rescore [--dry-run]
 pnpm friends [--last <n>] [--missing]   (the roster's recent FACEIT matches: held, rejected or missing)
+pnpm quiz [--players <n>]      (the guessing game, with test patterns for clips)
 ```
 
 **Reels** (`src/reel/`). `pnpm go` makes two reels for every new demo, in
@@ -499,6 +500,20 @@ sum of the earlier takes' `render.windows`), left out when the windows
 do not add up to the reel's `seconds` within 0.5 s; the library page
 does not read that hash yet. Opened from disk; drawn on one canvas.
 
+**Guessing game** (`src/quiz/`, `src/cli/quiz.ts`; PLAN.md §7 has the
+rules). `pnpm quiz` fills `library/quiz/` with test clips
+(`test-clips.ts`: VP9, 3 s, no sound, the hue and the file name from the
+clip's place in the shuffled list, never its player; `q<n>.webm` files
+of an earlier run are deleted) and `index.html`, opened from disk. The
+player count is `loadRoster()`'s with a `.env`, else six; `--players`
+overrides. It looks nothing up, so the names are "Spiller 1", "Spiller
+2" and so on. `writeQuizPage(items, names)` is the seam for real clips:
+`items` is `{ clip, player }[]`, the clip a file beside the page and the
+player a key of `names`, a Map in button order; `quizNames(count,
+players)` makes it from the roster's length and `friendsReport`'s
+`players`. It refuses data holding a SteamID64. The page plays every
+clip muted. `test/quiz.test.ts`.
+
 `pnpm prep` (PLAN.md M5; pnpm's own `setup` and `doctor` commands take the
 obvious names, so `pnpm check` is the report-only form) makes a PC ready:
 Steam and CS2 from the registry and `libraryfolders.vdf`, the pinned HLAE
@@ -688,6 +703,7 @@ the spectated player (docs/spikes.md, M0.2 open items).
 | `src/week/` | `pnpm week`, the fragmovie: `index.ts` ISO weeks, selection, plan, key and render; `edit.ts` shots and their layout on the beat grid; `beats.ts` the beat analysis; `music.ts` track choice and the analysis cache |
 | `music/` | the user's own tracks (any audio file) and their `<file>.beats.json` caches; gitignored, music is never committed |
 | `src/deathmap/` | `pnpm deathmap`: `index.ts` data and writer, `view.ts` filter/clusters/summary shared with the page, `page.html` template → `library/deaths.html` |
+| `src/quiz/` | `pnpm quiz`: `page.ts` name map and page writer, `test-clips.ts` the stand-in clips, `page.html` template → `library/quiz/index.html` |
 | `demos/` | `inbox/` (drop here), `store/<sha256>.dem` (ingested demos, the only copy by default), `ingested/` (the archives demos arrived in, only with `config.json` → `ingest.keepOriginals`), `rejected/` (with `.reason.txt`) |
 | `state/demos.json`, `state/queue.json`, `state/sources/<name>.json` | demo registry (paths relative to the repo, State paths below); job ledger; each source's progress |
 | `src/parse/demo.ts` | per-demo extraction, cached in `state/<demo sha256>/parse.json` |
