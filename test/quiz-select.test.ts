@@ -80,6 +80,9 @@ test("ties: the demo registered first, then the earlier start, whatever order th
   // 0.7 less two repeats and 0.45 less one are both 0.2, but not in floating point.
   const top = c("a", 150), rifle = c("a", 70, { round: 2, content: { ...PLAIN, map: "n" } }), awp = c("a", 45, { round: 3, content: { ...PLAIN, map: "n", weapon: "awp" } });
   assert.deepEqual(taken([top, awp, rifle]), new Set([top, rifle]));
+  // 0.7 + 0.2 and 0.4 + 0.5 are the same points, but not in floating point.
+  const kills = c("a", 70, { content: { ...PLAIN, movement: 0.2 } }), smoke = c("a", 40, { content: { ...PLAIN, utility: 0.5 } });
+  assert.deepEqual(taken([smoke, kills]), new Set([kills]), "one round, two clips: the higher score");
   const middle = c("a", 70, { round: 5, startTick: 500 }); // one demo, three tied, the latest given first
   assert.deepEqual(taken([second, middle, first]), new Set([first, middle]));
 });

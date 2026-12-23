@@ -57,7 +57,7 @@ test("movement: a kill in the air is whole, else his average speed while alive i
   assert.equal(movement(track(() => 124), kill(30)), 0.49);
   assert.equal(movement(track(() => 240), kill(30)), 1, "never more than whole");
   assert.equal(movement(track((s) => (s > 20 && s <= 40 ? 0 : 240)), kill(30)), 0, "he ran only outside the clip");
-  assert.equal(movement(track(() => 240, 30), kill(28), kill(30, { attacker: "e2", victim: "me" })), 1, "his death ends it, and is no leap to where the dead stand");
+  assert.equal(movement(track(() => 124, 30), kill(28), kill(30, { attacker: "e2", victim: "me" })), 0.49, "his death ends it, and is no leap to where the dead stand");
   assert.equal(movement(track(() => 0, 30), kill(28), kill(30, { attacker: "e2", victim: "me" }), kill(33, { victim: "e2", airborne: true })), 0, "a kill after his death is no movement");
   assert.throws(() => content({}, CLIP, { ...track(), players: ["mate"] }), /not in this demo's track/);
 });

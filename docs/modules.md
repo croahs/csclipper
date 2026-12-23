@@ -519,8 +519,9 @@ thing:
    (`clips.ts`) makes them from a real demo; no command calls it yet, and
    held and deleted are its caller's to add. Its clips start 12 s before
    the engagement (`QUIZ_CLIP`; every other clip: `clip.leadInSeconds`),
-   never before the freeze end, at normal speed up to the first shots, and
-   have their own clip ids. Ranked by `interest`, ties
+   never before the freeze end, at normal speed up to the first shots. A
+   clip id follows the span, so it can equal the film clip's when the
+   freeze end cuts both. Ranked by `interest`, ties
    as the film's; the second round after `repeats` is taken off. Deleted
    ones fall out, a player's round in a demo counts once by its most
    interesting clip, held clips count like any other. A player short of two

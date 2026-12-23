@@ -87,9 +87,9 @@ function averageSpeed(track: Track, steamid: string, tickrate: number, from: num
   return ticks ? (units / ticks) * tickrate : 0;
 }
 
-/** A round's points, 0 to 5. */
+/** A round's points, 0 to 5, rounded so that equal sums compare equal. */
 export const interest = ({ score, content: c }: Watchable) =>
-  Math.min(KILLS_MAX, Math.max(0, score / KILLS_POINT)) + c.utility + c.movement + c.story;
+  Math.round((Math.min(KILLS_MAX, Math.max(0, score / KILLS_POINT)) + c.utility + c.movement + c.story) * 1e6) / 1e6;
 
 const kinds = (c: Content) => [c.utility, c.movement, c.story].map((x) => x >= NOTICED);
 

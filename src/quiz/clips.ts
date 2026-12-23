@@ -1,7 +1,7 @@
 // The guessing game's candidates from a real demo: the rounds pnpm film would rank for a player, with film
 // weights, but on longer clips. A film clip starts just before the shooting; what a player is known by, his
-// grenades and the way he moves, mostly comes earlier. The clip's id follows its longer span, so it is never
-// taken for the film's clip of the same round.
+// grenades and the way he moves, mostly comes earlier. The clip's id follows its span: when the freeze end
+// cuts both clips at the same tick it is the film clip's id too, so quiz takes need their own file names.
 import type { ClipSpec } from "../clip/index.ts";
 import { buildMoments } from "../clip/moments.ts";
 import type { ClipRules } from "../config.ts";
