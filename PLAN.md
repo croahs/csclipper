@@ -749,10 +749,12 @@ movement and story (a clutch, the bomb) each add points, counted over
 what the clip shows. A player's first round is his most interesting one;
 his second loses points for each thing it repeats from it (map, weapon,
 kinds of content). Never two from the same round of a demo; two players'
-views of one round may both be in. The numbers are set by hand and
-untried on real matches. Movement is only what the parse holds: kills in
-the air, and the distance between his kills and his death; his real path,
-speed and jumps need new parsing. When a player lacks two rounds, no
+views of one round may both be in. Its clips start earlier than every
+other clip, 12 s before the fight instead of 4, so the grenades and the
+way there are seen and count; the freeze time is never shown. Movement is
+his average speed over the clip, or a kill in the air; jumps need new
+parsing. The numbers are set by hand, with 288 real rounds as the scale.
+When a player lacks two rounds, no
 quiz is written and the command says who lacks how many. A run that
 fails, for that or any other reason, leaves the quiz already there
 playable. The answer shows only once the vote is locked; a right one is a

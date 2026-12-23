@@ -135,7 +135,11 @@ export function loadEvenAudio(file = path.join(ROOT, "config.json")): EvenAudio 
 }
 
 /** Clip span rules (PLAN.md §4): lead-in before the engagement start, tail after the last kill. */
-export type ClipRules = { leadInSeconds: number; tailSeconds: number };
+export type ClipRules = {
+  leadInSeconds: number; tailSeconds: number;
+  /** The guessing game only (src/quiz/clips.ts), never read from config.json: a long lead-in stops at the freeze end, not the round's start. */
+  afterFreeze?: boolean;
+};
 export function loadClipRules(file = path.join(ROOT, "config.json")): ClipRules {
   const c = JSON.parse(readFileSync(file, "utf8")).clip as ClipRules;
   for (const k of ["leadInSeconds", "tailSeconds"] as const) if (typeof c?.[k] !== "number" || !(c[k] >= 0)) throw new Error(`config.json clip.${k} must be a number >= 0`);

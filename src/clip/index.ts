@@ -89,7 +89,7 @@ function bounds(p: ParsedDemo, r: Round, m: Moment, rules: ClipRules): { start: 
     ...p.hurts.filter((h) => h.round === r.n && (h.attacker === me || h.victim === me)).map((h) => h.tick),
   ].filter((x) => x >= from && x <= first);
   const engage = signals.length ? Math.min(...signals) : first;
-  const start = Math.max(r.startTick, engage - rules.leadInSeconds * t);
+  const start = Math.max(rules.afterFreeze ? r.freezeEndTick : r.startTick, engage - rules.leadInSeconds * t);
   let end = last + rules.tailSeconds * t;
   let outcome = last;
   if (m.clutch) {

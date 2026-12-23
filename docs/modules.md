@@ -513,8 +513,14 @@ thing:
 2. `quizRounds(names, candidates)` (`select.ts`, pure): the rounds, by
    `selectQuiz`. A candidate is a highlight shaped as `pnpm film` ranks it
    (its film score, `loadFilm().minScore` not applied), plus `player` (a
-   key of `names`), demo, round and `content`: `roundContent(parsed, spec)`
-   (`interest.ts`) from that player's own parse. Ranked by `interest`, ties
+   key of `names`), demo, round and `content`: `roundContent(parsed, track,
+   spec)` (`interest.ts`) from that player's own parse and the demo's track
+   (`src/film/track.ts`). `quizCandidates(demo, pov, mainPov, ...)`
+   (`clips.ts`) makes them from a real demo; no command calls it yet, and
+   held and deleted are its caller's to add. Its clips start 12 s before
+   the engagement (`QUIZ_CLIP`; every other clip: `clip.leadInSeconds`),
+   never before the freeze end, at normal speed up to the first shots, and
+   have their own clip ids. Ranked by `interest`, ties
    as the film's; the second round after `repeats` is taken off. Deleted
    ones fall out, a player's round in a demo counts once by its most
    interesting clip, held clips count like any other. A player short of two
@@ -526,14 +532,14 @@ thing:
    |---|---|---|
    | kills | film score / 100, 0 to 2 | the spec's `score` |
    | utility | 0.5 thrown, 1 to effect | his grenades in `fires`; an enemy in `blinds` for 1 s or more, or in `hurts` by his grenade or fire |
-   | movement | 0 to 1 | an `airborne` kill is 1; else the straight lines between `attackerPos` at his kills and `victimPos` at his death, whole at 1500 units (a parse without positions: 0) |
+   | movement | 0 to 1 | an `airborne` kill while he lives is 1; else his average ground speed while alive in the clip, from the track: 0 up to 75 units a second, 1 from 175 |
    | story | 1 | a clutch he kills in, his own plant or defuse in `bombs` |
 
    Only ticks inside the clip and the round count, so a longer clip can
    hold more. The second round loses 0.25 for the first's map, 0.25 for its
    weapon class, and 0.25 when it has no noticed kind (0.5 or more) that the
-   first lacks. Path, speed and
-   jumps are not in the parse; they would go into `roundContent`'s movement.
+   first lacks. The track has four samples a second, too few for jumps;
+   they would go into `roundContent`'s movement.
    `questions` (`{ clip, player }`, shuffled) goes on to the page; the clip
    key `q1`, `q2`, ... is the place in that order. `picks` ties each key to
    its moment, for whoever renders. `testCandidates` (`test-clips.ts`)
