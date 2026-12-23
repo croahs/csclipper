@@ -739,13 +739,18 @@ changes nothing. The parser is `src/library/hash.ts`, whose source
 
 Guessing game (Peder asked 2026-12-23): `library/quiz/index.html`, in
 Norwegian, shows a round and asks who is playing: a button per roster
-player, two clips each (six players, twelve questions), the clips
-shuffled at every start. The answer shows only once the vote is locked; a
-right one is a point. The page knows a player as an opaque key and a
-name, a clip by a file name that gives nothing away; no SteamID reaches
-it. The footage is to show no skins, crosshair or nickname. So far the
-clips are silent test patterns; choosing and rendering the real rounds
-is not built.
+player, two rounds each (six players, twelve questions), shuffled at
+every start. The rounds are each player's two best highlights, ranked and
+bounded as the film's (`film.minScore`), never two from the same round of
+a demo; two players' views of one round may both be in. What happens when
+a player lacks two such rounds is open (Peder's to decide); until then no
+quiz is written and the command says who lacks how many. The answer shows
+only once the vote is locked; a right one is a point. The page knows a
+player as an opaque key and a name, a clip by a file name that gives
+nothing away; no score, demo or SteamID reaches it. The footage is to
+show no skins, crosshair or nickname. So far the picker chooses among
+made-up rounds and the clips are silent test patterns; feeding it real
+highlights and rendering them is not built.
 
 ## Stack
 

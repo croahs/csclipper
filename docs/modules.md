@@ -40,7 +40,7 @@ pnpm tidy
 pnpm unsettle <demo sha256 prefix | clip no>...
 pnpm rescore [--dry-run]
 pnpm friends [--last <n>] [--missing]   (the roster's recent FACEIT matches: held, rejected or missing)
-pnpm quiz [--players <n>]      (the guessing game, with test patterns for clips)
+pnpm quiz [--players <n>]      (the guessing game, with made-up rounds and test patterns for clips)
 ```
 
 **Reels** (`src/reel/`). `pnpm go` makes two reels for every new demo, in
@@ -123,22 +123,6 @@ display data for the film picker (Stars and filters below), never read
 by a run: the no-record rule above still holds. Tested in
 `test/film.test.ts`, `test/film-select.test.ts`,
 `test/film-bloopers.test.ts` and `test/film-picker.test.ts`.
-
-**Quiz rounds** (`src/quiz/select.ts`, pure). The guessing game's picker:
-`selectQuiz(roster, candidates)` takes the roster's opaque player keys
-(`povKey`, never a SteamID; a player without candidates included) and
-scored highlights shaped as `pnpm film` ranks them, plus player, demo and
-round. Deleted ones and those under the bound (40, as `film.minScore`)
-fall out, a player's round in a demo counts once by its best clip, and
-every player gets his best two. Two players' views of the same round may
-both be in. Held clips count like any other.
-`questions` (`{ clip, player }`, shuffled) is all the page gets; the clip
-key `q1`, `q2`, ... is the place in that order, so a file named by it gives
-nothing away. `picks` ties each key to its moment, for whoever renders.
-A player short of rounds is in `missing` with how many; the quiz is then
-that much shorter, never padded, and the caller must say so. Not wired
-to a command yet. Tested in `test/quiz-select.test.ts`, which prints the
-made-up table it picks from.
 
 **Masters** (`src/film/masters.ts`, through `pnpm film masters`).
 `pnpm film masters [--dry-run]` makes an edit-grade file of every clip
@@ -517,18 +501,36 @@ do not add up to the reel's `seconds` within 0.5 s; the library page
 does not read that hash yet. Opened from disk; drawn on one canvas.
 
 **Guessing game** (`src/quiz/`, `src/cli/quiz.ts`; PLAN.md §7 has the
-rules). `pnpm quiz` fills `library/quiz/` with test clips
-(`test-clips.ts`: VP9, 3 s, no sound, the hue and the file name from the
-clip's place in the shuffled list, never its player; they replace an
-earlier run's `test-<n>.webm` once all are made) and `index.html`, opened from disk. The
-player count is `loadRoster()`'s with a `.env`, else six; `--players`
-overrides. It looks nothing up, so the names are "Spiller 1", "Spiller
-2" and so on. `writeQuizPage(items, names)` is the seam for real clips:
-`items` is `{ clip, player }[]`, the clip a file beside the page and the
-player a key of `names`, a Map in button order; `quizNames(count,
-players)` makes it from the roster's length and `friendsReport`'s
-`players`. It refuses data holding a SteamID64. The page starts
-muted. `test/quiz.test.ts`.
+rules). `pnpm quiz` fills `library/quiz/` with clips and `index.html`,
+opened from disk and starting muted. Four steps, each a seam for the real
+thing:
+
+1. `quizNames(count, players)` (`page.ts`): the name map, opaque key →
+   name in button order, from the roster's length and `friendsReport`'s
+   `players`. The count is `loadRoster()`'s with a `.env`, else six;
+   `--players` overrides. `pnpm quiz` looks nothing up, so its names are
+   "Spiller 1", "Spiller 2" and so on.
+2. `quizRounds(names, candidates)` (`select.ts`, pure): the rounds, by
+   `selectQuiz`. A candidate is a scored highlight shaped as `pnpm film`
+   ranks it, plus `player` (a key of `names`), demo and round. Deleted
+   ones and those under the bound (40 unless given; pass
+   `loadFilm().minScore`) fall out, a player's round in a demo counts once
+   by its best clip, held clips count like any other. A player short of
+   two rounds makes it throw, naming who and how many, before a clip or a
+   page is made; Peder's answer on that case changes this function only,
+   so give the page the `names` it returns.
+   `questions` (`{ clip, player }`, shuffled) goes on to the page; the clip
+   key `q1`, `q2`, ... is the place in that order. `picks` ties each key to
+   its moment, for whoever renders. `testCandidates` (`test-clips.ts`)
+   makes up the rounds for now.
+3. The clips. `makeTestClips(questions)` stands in: VP9, 3 s, no sound,
+   `test-<clip key>.webm`, the hue from the place in the list; they replace
+   an earlier run's once all are made.
+4. `writeQuizPage(items, names)` (`page.ts`): `items` is `{ clip, player }[]`,
+   the clip now a file beside the page. It refuses data holding a SteamID64.
+
+Tested in `test/quiz-select.test.ts`, which prints the made-up table it
+picks from, and `test/quiz.test.ts` (the page, and the picker joined to it).
 
 `pnpm prep` (PLAN.md M5; pnpm's own `setup` and `doctor` commands take the
 obvious names, so `pnpm check` is the report-only form) makes a PC ready:
@@ -719,7 +721,7 @@ the spectated player (docs/spikes.md, M0.2 open items).
 | `src/week/` | `pnpm week`, the fragmovie: `index.ts` ISO weeks, selection, plan, key and render; `edit.ts` shots and their layout on the beat grid; `beats.ts` the beat analysis; `music.ts` track choice and the analysis cache |
 | `music/` | the user's own tracks (any audio file) and their `<file>.beats.json` caches; gitignored, music is never committed |
 | `src/deathmap/` | `pnpm deathmap`: `index.ts` data and writer, `view.ts` filter/clusters/summary shared with the page, `page.html` template → `library/deaths.html` |
-| `src/quiz/` | `pnpm quiz`: `page.ts` name map and page writer, `test-clips.ts` the stand-in clips, `page.html` template → `library/quiz/index.html` |
+| `src/quiz/` | `pnpm quiz`: `select.ts` the round picker, `page.ts` name map and page writer, `test-clips.ts` the stand-in rounds and clips, `page.html` template → `library/quiz/index.html` |
 | `demos/` | `inbox/` (drop here), `store/<sha256>.dem` (ingested demos, the only copy by default), `ingested/` (the archives demos arrived in, only with `config.json` → `ingest.keepOriginals`), `rejected/` (with `.reason.txt`) |
 | `state/demos.json`, `state/queue.json`, `state/sources/<name>.json` | demo registry (paths relative to the repo, State paths below); job ledger; each source's progress |
 | `src/parse/demo.ts` | per-demo extraction, cached in `state/<demo sha256>/parse.json` |

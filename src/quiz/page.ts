@@ -23,16 +23,6 @@ export function quizNames(count: number, players: readonly Pick<FriendPlayer, "n
   return new Map(Array.from({ length: count }, (_, i) => [`p${i + 1}`, players[i]?.nickname?.trim() || `Spiller ${i + 1}`]));
 }
 
-/** A shuffled copy (Fisher-Yates). */
-export function shuffled<T>(list: readonly T[], random: () => number = Math.random): T[] {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
 /** Writes index.html into `dir`, beside the clips. `test`: the clips are test patterns, and the page says so. */
 export function writeQuizPage(items: readonly QuizItem[], names: QuizNames, o: { dir?: string; test?: boolean } = {}): string {
   const dir = o.dir ?? QUIZ_DIR;
