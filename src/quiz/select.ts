@@ -52,7 +52,8 @@ export function selectQuiz<T extends QuizCandidate>(roster: string[], candidates
     const left = [...rounds.values()], best: T[] = [];
     while (left.length && best.length < ROUNDS_PER_PLAYER) {
       const worth = left.map((c) => best.reduce((v, shown) => v - repeats(c, shown), interest(c)));
-      best.push(...left.splice(worth.indexOf(Math.max(...worth)), 1)); // a tie: the first in rank
+      const pick = worth.reduce((top, w, i) => (w > worth[top] + 1e-9 ? i : top), 0); // a tie, float noise aside: the first in rank
+      best.push(...left.splice(pick, 1));
     }
     chosen.push(...best);
     if (best.length < ROUNDS_PER_PLAYER) missing.push({ player, count: ROUNDS_PER_PLAYER - best.length });

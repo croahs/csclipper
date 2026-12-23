@@ -530,8 +530,9 @@ thing:
    | story | 1 | a clutch he kills in, his own plant or defuse in `bombs` |
 
    Only ticks inside the clip and the round count, so a longer clip can
-   hold more. The second round loses 0.25 for each of map, weapon class and
-   noticed kinds (0.5 or more) it shares with the first. Path, speed and
+   hold more. The second round loses 0.25 for the first's map, 0.25 for its
+   weapon class, and 0.25 when it has no noticed kind (0.5 or more) that the
+   first lacks. Path, speed and
    jumps are not in the parse; they would go into `roundContent`'s movement.
    `questions` (`{ clip, player }`, shuffled) goes on to the page; the clip
    key `q1`, `q2`, ... is the place in that order. `picks` ties each key to

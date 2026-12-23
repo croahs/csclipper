@@ -77,6 +77,9 @@ test("ties: the demo registered first, then the earlier start, whatever order th
   const second = c("a", 70, { round: 9, startTick: 900 }), first = c("a", 70, { round: 2, startTick: 200 });
   assert.deepEqual(taken([late, second, first]), new Set([first, second]));
   assert.deepEqual(taken([first, late, second]), new Set([first, second]));
+  // 0.7 less two repeats and 0.45 less one are both 0.2, but not in floating point.
+  const top = c("a", 150), rifle = c("a", 70, { round: 2, content: { ...PLAIN, map: "n" } }), awp = c("a", 45, { round: 3, content: { ...PLAIN, map: "n", weapon: "awp" } });
+  assert.deepEqual(taken([top, awp, rifle]), new Set([top, rifle]));
   const middle = c("a", 70, { round: 5, startTick: 500 }); // one demo, three tied, the latest given first
   assert.deepEqual(taken([second, middle, first]), new Set([first, middle]));
 });

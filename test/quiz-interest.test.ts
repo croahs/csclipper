@@ -45,6 +45,9 @@ test("movement: a kill in the air is whole, else the ground covered between his 
   assert.equal(movement(kill(28, { attackerPos: [0, 0, 0] }), kill(38, { victim: "e2", attackerPos: [2000, 0, 0] })), 1, "never more than whole");
   assert.equal(movement(kill(28, { attackerPos: [0, 0, 0] }), kill(33, { attacker: "e2", victim: "me", victimPos: [0, 750, 0] })), 0.5, "up to where he died");
   assert.equal(movement(kill(28), kill(32, { victim: "e2" })), 0, "a parse from before positions were kept");
+  const died = kill(30, { attacker: "e2", victim: "me", victimPos: [300, 0, 0] });
+  const after = kill(33, { airborne: true, attackerPos: [3000, 0, 0] }); // his fire, with him dead
+  assert.equal(movement(kill(28, { victim: "e2", attackerPos: [0, 0, 0] }), died, after), 300 / 1500, "a kill after his death is no movement");
 });
 
 test("story: a clutch he kills in, or his own plant or defuse", () => {
@@ -90,4 +93,7 @@ test("a repeat costs the same for map, weapon and kinds of content", () => {
   assert.deepEqual([like({ map: "n" }), like({ weapon: "awp" }), like({ story: 1 })], [0.5, 0.5, 0.5]);
   assert.equal(like({ movement: 0.2 }), 0.75, "a few steps are not another kind of round");
   assert.equal(like({ map: "n", weapon: "awp", utility: 1 }), 0);
+  const second = (o: Partial<Content>) => repeats({ score: 80, content: { ...PLAIN, ...o } }, { score: 90, content: { ...PLAIN, utility: 1, movement: 1 } });
+  assert.deepEqual([second({ utility: 1, movement: 0.5 }), second({ utility: 1, movement: 0.49 }), second({})], [0.75, 0.75, 0.75], "less of the same is not another kind");
+  assert.equal(second({ utility: 1, story: 1 }), 0.5);
 });

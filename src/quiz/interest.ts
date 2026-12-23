@@ -48,8 +48,10 @@ export function roundContent(p: ParsedDemo, clip: Pick<ClipSpec, "round" | "star
   // Movement: a kill in the air, or the ground covered between his kills and his death, in straight lines.
   // The parse knows where he stood only there. His real path, speed and jumps need new parsing (the POV's
   // position and velocity over the clip's ticks); they belong here.
-  const death = p.deaths.find((d) => shown(d) && d.victim === me);
-  const stood = [...kills.map((k) => k.attackerPos), death?.victimPos].filter((x): x is Vec3 => !!x);
+  // A kill after his death (his grenade, his fire) is no movement of his.
+  const death = p.deaths.find((d) => d.round === r.n && d.victim === me);
+  const alive = kills.filter((k) => !death || k.tick <= death.tick);
+  const stood = [...alive.map((k) => k.attackerPos), death && shown(death) ? death.victimPos : undefined].filter((x): x is Vec3 => !!x);
   const ran = stood.slice(1).reduce((sum, at, i) => sum + Math.hypot(...at.map((v, axis) => v - stood[i][axis])), 0);
 
   // Story: last one alive and still killing, or his own plant or defuse.
@@ -63,7 +65,7 @@ export function roundContent(p: ParsedDemo, clip: Pick<ClipSpec, "round" | "star
     map: p.demo.map,
     weapon: [...byWeapon].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "other",
     utility: effect ? 1 : thrown ? THROWN : 0,
-    movement: kills.some((k) => k.airborne) ? 1 : Math.min(1, ran / RUN_UNITS),
+    movement: alive.some((k) => k.airborne) ? 1 : Math.min(1, ran / RUN_UNITS),
     story: clutch || bomb ? 1 : 0,
   };
 }
@@ -72,8 +74,11 @@ export function roundContent(p: ParsedDemo, clip: Pick<ClipSpec, "round" | "star
 export const interest = ({ score, content: c }: Watchable) =>
   Math.min(KILLS_MAX, Math.max(0, score / KILLS_POINT)) + c.utility + c.movement + c.story;
 
-const noticed = (c: Content) => [c.utility, c.movement, c.story].map((x) => x >= NOTICED).join();
+const kinds = (c: Content) => [c.utility, c.movement, c.story].map((x) => x >= NOTICED);
 
-/** The points a round loses for being like one the quiz already shows of the same player. */
+/**
+ * The points a round loses for being like one the quiz already shows of the same player. Its kinds of
+ * content repeat unless it has one the other lacks, so having less in it never spares a round the loss.
+ */
 export const repeats = ({ content: a }: Watchable, { content: b }: Watchable) =>
-  REPEAT * [a.map === b.map, a.weapon === b.weapon, noticed(a) === noticed(b)].filter(Boolean).length;
+  REPEAT * [a.map === b.map, a.weapon === b.weapon, kinds(a).every((has, i) => !has || kinds(b)[i])].filter(Boolean).length;
