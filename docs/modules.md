@@ -503,16 +503,16 @@ does not read that hash yet. Opened from disk; drawn on one canvas.
 **Guessing game** (`src/quiz/`, `src/cli/quiz.ts`; PLAN.md §7 has the
 rules). `pnpm quiz` fills `library/quiz/` with test clips
 (`test-clips.ts`: VP9, 3 s, no sound, the hue and the file name from the
-clip's place in the shuffled list, never its player; `q<n>.webm` files
-of an earlier run are deleted) and `index.html`, opened from disk. The
+clip's place in the shuffled list, never its player; they replace an
+earlier run's `test-<n>.webm` once all are made) and `index.html`, opened from disk. The
 player count is `loadRoster()`'s with a `.env`, else six; `--players`
 overrides. It looks nothing up, so the names are "Spiller 1", "Spiller
 2" and so on. `writeQuizPage(items, names)` is the seam for real clips:
 `items` is `{ clip, player }[]`, the clip a file beside the page and the
 player a key of `names`, a Map in button order; `quizNames(count,
 players)` makes it from the roster's length and `friendsReport`'s
-`players`. It refuses data holding a SteamID64. The page plays every
-clip muted. `test/quiz.test.ts`.
+`players`. It refuses data holding a SteamID64. The page starts
+muted. `test/quiz.test.ts`.
 
 `pnpm prep` (PLAN.md M5; pnpm's own `setup` and `doctor` commands take the
 obvious names, so `pnpm check` is the report-only form) makes a PC ready:

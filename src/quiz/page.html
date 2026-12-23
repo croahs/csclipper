@@ -66,8 +66,8 @@
   .go { width: 100%; min-height: 54px; margin-top: 18px; border: 0; border-radius: 8px; font-weight: 650; background: var(--accent); color: var(--accent-ink); }
   .go:not(:disabled):hover { background: #f4b45a; }
   .go:disabled { background: var(--surface-2); color: var(--muted); }
-  /* The room for the verdict, and for the line under a name, is kept while voting, so nothing moves when the answer comes. */
-  .verdict { min-height: 3.2em; margin: 18px 0 0; font-size: 18px; }
+  /* The verdict's room is kept while voting, as the line's under a name is by the button's height, so no button moves when the answer comes. */
+  .verdict { min-height: 3.3em; margin: 18px 0 0; font-size: 18px; }
   .verdict b { display: block; font-size: 22px; }
   .verdict.right b { color: var(--ok); }
   .verdict.wrong b { color: var(--err); }
@@ -148,7 +148,7 @@ function show(i) {
   $("round").hidden = over;
   $("end").hidden = !over;
   if (over) { $("video").removeAttribute("src"); $("video").load(); showEnd(); }
-  else { $("broken").hidden = true; $("video").src = order[at].clip; draw(); }
+  else { $("broken").hidden = true; $("video").src = encodeURIComponent(order[at].clip); draw(); }
   $(over ? "endHead" : "ask").focus();
 }
 
@@ -199,12 +199,16 @@ for (const [key, name] of names) {
   b.onclick = () => { guess = key; draw(); };
   $("names").append(b);
 }
-$("go").onclick = () => {
+// The button that locks becomes the one that moves on: a double click or a held Enter must not skip the answer.
+$("go").onkeydown = (e) => { if (e.repeat) e.preventDefault(); };
+$("go").onclick = (e) => {
+  if (e.detail > 1) return;
   if (locked()) return show(at + 1);
   votes.push(guess);
   draw();
 };
-$("video").onerror = () => { if ($("video").hasAttribute("src")) $("broken").hidden = false; };
+// A late error event of the clip before finds no error on the one now loading.
+$("video").onerror = () => { if ($("video").hasAttribute("src") && $("video").error) $("broken").hidden = false; };
 $("restart").onclick = $("again").onclick = start;
 $("test").hidden = !QUIZ.test;
 start();

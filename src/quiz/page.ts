@@ -20,7 +20,7 @@ export type QuizNames = ReadonlyMap<string, string>;
  */
 export function quizNames(count: number, players: readonly Pick<FriendPlayer, "nickname">[] = []): Map<string, string> {
   if (!Number.isSafeInteger(count) || count < 1) throw new Error("a quiz needs at least one player");
-  return new Map(Array.from({ length: count }, (_, i) => [`p${i + 1}`, players[i]?.nickname ?? `Spiller ${i + 1}`]));
+  return new Map(Array.from({ length: count }, (_, i) => [`p${i + 1}`, players[i]?.nickname?.trim() || `Spiller ${i + 1}`]));
 }
 
 /** A shuffled copy (Fisher-Yates). */

@@ -1,12 +1,14 @@
 // The guessing game's data and page writer (src/quiz/page.ts). The test clips need FFmpeg and are made by pnpm quiz.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { quizNames, shuffled, writeQuizPage } from "../src/quiz/page.ts";
 
-const tmp = () => mkdtempSync(path.join(tmpdir(), "croclip-quiz-"));
+const root = mkdtempSync(path.join(tmpdir(), "croclip-quiz-"));
+after(() => rmSync(root, { recursive: true, force: true }));
+const tmp = () => mkdtempSync(path.join(root, "q-"));
 const inlined = (file: string) => JSON.parse(readFileSync(file, "utf8").match(/^const QUIZ = (.*);$/m)![1]);
 
 test("names: roster order, a placeholder where there is no nickname, at least one player", () => {

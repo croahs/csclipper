@@ -20,6 +20,6 @@ try {
   const file = writeQuizPage(items, names, { test: true });
   console.log(`ok: ${names.size} player(s), ${items.length} test clips\n${pathToFileURL(file)}`);
 } catch (e) {
-  console.error(`pnpm quiz: ${(e as Error).message}`);
+  console.error(`pnpm quiz: ${(e as Error).message}`.replace(/7656\d{13}/g, "<SteamID64>"));
   process.exit(1);
 }
