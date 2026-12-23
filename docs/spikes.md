@@ -1144,9 +1144,17 @@ game wrote to `replays/`.
 - **Cache keys.** `DEMOPARSER_VERSION` reads the main package and still
   says 0.42.0, so every cached parse stays valid; the demos that failed
   had no cache and are parsed with the new binary.
-- **Open.** Which upstream commit the published 0.42.2 binary was built
-  from was not established. Drop the override when the main package
-  reaches 0.42.2.
+- **Linux (2026-12-23).** The same override for
+  `@laihoe/demoparser2-linux-x64-gnu` 0.42.2 (npm, published 2026-11-12;
+  `pnpm install --no-frozen-lockfile`). 14 demos of build 14201, where
+  every event parse failed under 0.42.0, all return rounds and deaths (15
+  to 47 `round_end`), and `parseDemo` and `sampleTrack` run on them.
+  Other Linux builds (musl, arm64) still get 0.42.0.
+- **Open.** Which upstream commit the published 0.42.2 binaries were built
+  from was not established. The main package is out as 0.42.3 (2026-11-14):
+  upgrading to it drops both overrides, but its version is in every
+  parse's cache key, so every cached parse goes stale, also those whose
+  demo is gone.
 
 ## VR spike: a left and a right eye from one launch (2026-11-15)
 

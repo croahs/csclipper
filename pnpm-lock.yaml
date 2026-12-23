@@ -172,6 +172,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  '@laihoe/demoparser2-linux-x64-gnu': 0.42.2
   '@laihoe/demoparser2-win32-x64-msvc': 0.42.2
 
 importers:
@@ -397,8 +398,8 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@laihoe/demoparser2-linux-x64-gnu@0.42.0':
-    resolution: {integrity: sha512-mhU7QEZuwXKEYH5Kx0O2R3zd2zWT5XdTzBLpfUwo7bDPhZVgP3n4p7GU6IAf2ckN+zmX4tn8N93fyPTi0hiTSw==}
+  '@laihoe/demoparser2-linux-x64-gnu@0.42.2':
+    resolution: {integrity: sha512-mWfFibH+LV1mY8eP0WexXSweKzMa4IKEpe9IBiobWhlW00IB/YUTfazvhDGkvIy2Q7fn9QiJ/B2DIqjFa4wTeg==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
@@ -695,7 +696,7 @@ snapshots:
   '@laihoe/demoparser2-linux-arm64-musl@0.42.0':
     optional: true
 
-  '@laihoe/demoparser2-linux-x64-gnu@0.42.0':
+  '@laihoe/demoparser2-linux-x64-gnu@0.42.2':
     optional: true
 
   '@laihoe/demoparser2-linux-x64-musl@0.42.0':
@@ -715,7 +716,7 @@ snapshots:
       '@laihoe/demoparser2-linux-arm-gnueabihf': 0.42.0
       '@laihoe/demoparser2-linux-arm64-gnu': 0.42.0
       '@laihoe/demoparser2-linux-arm64-musl': 0.42.0
-      '@laihoe/demoparser2-linux-x64-gnu': 0.42.0
+      '@laihoe/demoparser2-linux-x64-gnu': 0.42.2
       '@laihoe/demoparser2-linux-x64-musl': 0.42.0
       '@laihoe/demoparser2-win32-arm64-msvc': 0.42.0
       '@laihoe/demoparser2-win32-x64-msvc': 0.42.2
