@@ -523,14 +523,23 @@ thing:
    key `q1`, `q2`, ... is the place in that order. `picks` ties each key to
    its moment, for whoever renders. `testCandidates` (`test-clips.ts`)
    makes up the rounds for now.
-3. The clips. `makeTestClips(questions)` stands in: VP9, 3 s, no sound,
-   `test-<clip key>.webm`, the hue from the place in the list; they replace
-   an earlier run's once all are made.
+3. The clips, files beside the page. `writeTestQuiz(questions, names)`
+   (`test-clips.ts`) stands in for this step and calls the next: VP9, 3 s,
+   no sound, `test-<run>-<clip key>.webm`, the hue from the place in the
+   list.
 4. `writeQuizPage(items, names)` (`page.ts`): `items` is `{ clip, player }[]`,
    the clip now a file beside the page. It refuses data holding a SteamID64.
 
+Replacing a quiz: renaming the new `index.html` over the old one is the
+whole swap. Clips therefore get names no earlier quiz used (`<run>`), are
+made in a temp folder and moved in before the page is written, and the
+old ones are removed only after it, so a run that fails or is killed
+leaves the old quiz playable. Real clips must follow the same order. A
+killed run leaves its `.making-*` folder behind; nothing removes it.
+
 Tested in `test/quiz-select.test.ts`, which prints the made-up table it
-picks from, and `test/quiz.test.ts` (the page, and the picker joined to it).
+picks from, and `test/quiz.test.ts` (the page, the picker joined to it, and
+a quiz replacing another).
 
 `pnpm prep` (PLAN.md M5; pnpm's own `setup` and `doctor` commands take the
 obvious names, so `pnpm check` is the report-only form) makes a PC ready:

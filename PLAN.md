@@ -744,9 +744,10 @@ every start. The rounds are each player's two best highlights, ranked and
 bounded as the film's (`film.minScore`), never two from the same round of
 a demo; two players' views of one round may both be in. What happens when
 a player lacks two such rounds is open (Peder's to decide); until then no
-quiz is written and the command says who lacks how many. The answer shows
-only once the vote is locked; a right one is a point. The page knows a
-player as an opaque key and a name, a clip by a file name that gives
+quiz is written and the command says who lacks how many. A run that
+fails, for that or any other reason, leaves the quiz already there
+playable. The answer shows only once the vote is locked; a right one is a
+point. The page knows a player as an opaque key and a name, a clip by a file name that gives
 nothing away; no score, demo or SteamID reaches it. The footage is to
 show no skins, crosshair or nickname. So far the picker chooses among
 made-up rounds and the clips are silent test patterns; feeding it real

@@ -7,9 +7,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ROOT, loadRoster } from "../config.ts";
-import { quizNames, writeQuizPage } from "../quiz/page.ts";
+import { quizNames } from "../quiz/page.ts";
 import { quizRounds } from "../quiz/select.ts";
-import { makeTestClips, testCandidates } from "../quiz/test-clips.ts";
+import { testCandidates, writeTestQuiz } from "../quiz/test-clips.ts";
 
 const DEFAULT_PLAYERS = 6;
 
@@ -19,9 +19,8 @@ try {
     : existsSync(path.join(ROOT, ".env")) ? loadRoster().length : DEFAULT_PLAYERS;
   const roster = quizNames(count);
   const { names, questions } = quizRounds(roster, testCandidates(roster));
-  const items = makeTestClips(questions);
-  const file = writeQuizPage(items, names, { test: true });
-  console.log(`ok: ${names.size} player(s), ${items.length} test clips\n${pathToFileURL(file)}`);
+  const file = writeTestQuiz(questions, names);
+  console.log(`ok: ${names.size} player(s), ${questions.length} test clips\n${pathToFileURL(file)}`);
 } catch (e) {
   console.error(`pnpm quiz: ${(e as Error).message}`.replace(/7656\d{13}/g, "<SteamID64>"));
   process.exit(1);

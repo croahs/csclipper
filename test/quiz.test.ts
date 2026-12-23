@@ -1,13 +1,13 @@
-// The guessing game's data and page writer (src/quiz/page.ts), and the picker joined to it. The test clips
-// need FFmpeg and are made by pnpm quiz.
+// The guessing game's data and page writer (src/quiz/page.ts), and the picker joined to it, and the swap of
+// one quiz for the next (src/quiz/test-clips.ts) with small files for clips: the real ones need FFmpeg.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 import { quizNames, writeQuizPage } from "../src/quiz/page.ts";
 import { quizRounds } from "../src/quiz/select.ts";
-import { testCandidates } from "../src/quiz/test-clips.ts";
+import { testCandidates, writeTestQuiz } from "../src/quiz/test-clips.ts";
 import { FULL, NAMES, SHORT } from "./fixtures/quiz.ts";
 
 const root = mkdtempSync(path.join(tmpdir(), "croclip-quiz-"));
@@ -62,4 +62,55 @@ test("pnpm quiz's made-up rounds fill a quiz of any size", () => {
     const names = quizNames(n);
     assert.equal(quizRounds(names, testCandidates(names)).questions.length, 2 * n);
   }
+});
+
+// One quiz in a folder: which run made each clip its page asks for.
+const names2 = quizNames(2);
+const questions2 = quizRounds(names2, testCandidates(names2)).questions;
+const encodeAs = (run: string) => (file: string) => writeFileSync(file, run);
+const clipsOf = (dir: string): string[] => inlined(path.join(dir, "index.html")).items.map((it: { clip: string }) => it.clip);
+const contents = (dir: string) => Object.fromEntries(readdirSync(dir).sort().map((f) => [f, readFileSync(path.join(dir, f), "utf8")]));
+
+test("a new quiz replaces the old one, clips and all, also when it is smaller", () => {
+  const dir = tmp(), names = quizNames(1);
+  writeTestQuiz(questions2, names2, dir, encodeAs("old"));
+  writeTestQuiz(quizRounds(names, testCandidates(names)).questions, names, dir, encodeAs("new"));
+  assert.equal(clipsOf(dir).length, 2);
+  assert.deepEqual(readdirSync(dir).sort(), [...clipsOf(dir), "index.html"].sort());
+  for (const clip of clipsOf(dir)) assert.equal(readFileSync(path.join(dir, clip), "utf8"), "new");
+});
+
+const encodeUntilFull = () => { let made = 0; return (file: string) => { writeFileSync(file, "new"); if (++made === 3) throw new Error("disk full"); }; };
+for (const [what, run, error] of [
+  ["there are no questions", (dir: string) => writeTestQuiz([], names2, dir, encodeAs("new")), /at least one clip/],
+  ["the page is refused", (dir: string) => writeTestQuiz(questions2, quizNames(1), dir, encodeAs("new")), /its player has no name/],
+  ["an encode fails", (dir: string) => writeTestQuiz(questions2, names2, dir, encodeUntilFull()), /disk full/],
+] as const) test(`the old quiz is left as it was when ${what}`, () => {
+  const dir = tmp();
+  writeTestQuiz(questions2, names2, dir, encodeAs("old"));
+  const before = contents(dir);
+  assert.throws(() => run(dir), error);
+  assert.deepEqual(contents(dir), before);
+});
+
+test("an old clip that cannot be removed never costs a quiz: the new one stands whole", () => {
+  const dir = tmp();
+  writeTestQuiz(questions2, names2, dir, encodeAs("old"));
+  // A folder stands in for a clip Windows holds open: removing it as a file throws.
+  const stuck = clipsOf(dir)[1];
+  rmSync(path.join(dir, stuck));
+  mkdirSync(path.join(dir, stuck));
+  writeTestQuiz(questions2, names2, dir, encodeAs("new"));
+  for (const clip of clipsOf(dir)) assert.equal(readFileSync(path.join(dir, clip), "utf8"), "new");
+});
+
+test("a run that finishes while another is still encoding leaves that one's clips alone", () => {
+  const dir = tmp();
+  let made = 0;
+  writeTestQuiz(questions2, names2, dir, (file) => {
+    writeFileSync(file, "slow");
+    if (++made === 2) writeTestQuiz(questions2, names2, dir, encodeAs("quick"));
+  });
+  for (const clip of clipsOf(dir)) assert.equal(readFileSync(path.join(dir, clip), "utf8"), "slow");
+  assert.equal(readdirSync(dir).length, questions2.length + 1);
 });
