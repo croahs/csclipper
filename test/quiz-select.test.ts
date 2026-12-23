@@ -1,7 +1,8 @@
-// The guessing game's picker on made-up highlights: two rounds per player, who is short, the shuffle.
+// The guessing game's picker on made-up highlights: two rounds per player, the most interesting ones and unlike each other, who is short, the shuffle.
 // No demo, no launch, no SteamID.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import type { Content } from "../src/quiz/interest.ts";
 import { ROUNDS_PER_PLAYER, selectQuiz, type QuizCandidate } from "../src/quiz/select.ts";
 import { FULL, NAMES, ROSTER, SHORT, type Row } from "./fixtures/quiz.ts";
 
@@ -12,7 +13,9 @@ const seeded = (seed: number) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
 };
-const c = (player: string, score: number, o: Partial<QuizCandidate> = {}): QuizCandidate => ({ player, score, demo: "d0", demoOrder: 0, round: 1, startTick: 100, ...o });
+/** A round with nothing but its kills. */
+const PLAIN: Content = { map: "m", weapon: "rifle", utility: 0, movement: 0, story: 0 };
+const c = (player: string, score: number, o: Partial<QuizCandidate> = {}): QuizCandidate => ({ player, score, demo: "d0", demoOrder: 0, round: 1, startTick: 100, content: PLAIN, ...o });
 const table = (rows: Row[], sel: ReturnType<typeof selectQuiz<Row>>) => {
   const clipOf = new Map(sel.picks.map((p) => [p.moment, p.clip]));
   return rows.map((r) => [NAMES[r.player].padEnd(5), String(r.score).padStart(5), `${r.demo} r${r.round}`.padEnd(12), r.expect.padEnd(10), (clipOf.get(r) ?? "-").padEnd(4), r.what].join(" "));
@@ -49,13 +52,25 @@ test("other sizes: N players give 2N questions; nobody, no candidates and a key 
   assert.equal(selectQuiz(["a", "a"], [c("a", 90), c("a", 80, { round: 2 }), c("a", 70, { round: 3 })]).questions.length, 2);
 });
 
-test("0 or 1 eligible, and a player outside the roster is never shown", () => {
-  const sel = selectQuiz(["none", "one"], [c("none", 39), c("one", 41), c("stranger", 200)]);
+test("no lower bound: one weak kill is a round; a player outside the roster is never shown", () => {
+  const sel = selectQuiz(["none", "one"], [c("one", 5), c("stranger", 200)]);
   assert.deepEqual(sel.questions, [{ clip: "q1", player: "one" }]);
   assert.deepEqual(sel.missing, [{ player: "none", count: 2 }, { player: "one", count: 1 }]);
 });
 
-const taken = (xs: QuizCandidate[], minScore?: number) => new Set(selectQuiz(["a"], xs, { minScore }).picks.map((p) => p.moment));
+const taken = (xs: QuizCandidate[]) => new Set(selectQuiz(["a"], xs).picks.map((p) => p.moment));
+
+test("the more interesting round goes before the higher score", () => {
+  const ace = c("a", 118), four = c("a", 90, { round: 2 }), mixed = c("a", 45, { round: 3, content: { ...PLAIN, utility: 1, movement: 0.5 } });
+  assert.deepEqual(taken([ace, four, mixed]), new Set([mixed, ace]));
+});
+
+test("the second round is one unlike the first, unless the like one is clearly more interesting", () => {
+  const first = c("a", 150), same = c("a", 90, { round: 2 }), unlike = c("a", 60, { round: 3, demo: "d1", demoOrder: 1, content: { ...PLAIN, map: "n", weapon: "awp" } });
+  assert.deepEqual(taken([first, same, unlike]), new Set([first, unlike]), "0.9 less three repeats, against 0.6 less one");
+  const better = c("a", 140, { round: 4 });
+  assert.deepEqual(taken([first, better, unlike]), new Set([first, better]));
+});
 
 test("ties: the demo registered first, then the earlier start, whatever order they come in", () => {
   const late = c("a", 70, { demo: "d1", demoOrder: 1, round: 1, startTick: 10 });
@@ -66,7 +81,7 @@ test("ties: the demo registered first, then the earlier start, whatever order th
   assert.deepEqual(taken([second, middle, first]), new Set([first, middle]));
 });
 
-test("one round counts once per demo: its best clip; the same number in another demo is another round", () => {
+test("one round counts once per demo: its most interesting clip; the same number in another demo is another round", () => {
   const best = c("a", 90), worse = c("a", 80), other = c("a", 60, { demo: "d1", demoOrder: 1 });
   assert.deepEqual(taken([worse, best, other]), new Set([best, other]));
   const only = selectQuiz(["a"], [worse, best]);
@@ -77,12 +92,10 @@ test("two players' highlights of the same round are two questions", () => {
   assert.equal(selectQuiz(["a", "b"], [c("a", 90), c("b", 80)]).questions.length, 2);
 });
 
-test("held counts like any other; deleted and under the bound never do", () => {
-  const held = c("a", 50, { held: { no: 3 } }), low = c("a", 45, { round: 3 });
+test("held counts like any other; deleted never does", () => {
+  const held = c("a", 50, { held: { no: 3 } }), low = c("a", 25, { round: 3 });
   const gone = c("a", 99, { round: 2, deleted: true }), heldGone = c("a", 98, { round: 4, held: {}, deleted: true });
   assert.deepEqual(taken([gone, heldGone, held, low]), new Set([held, low]));
-  assert.deepEqual(taken([held, low], 50), new Set([held]), "the bound itself is in");
-  assert.deepEqual(taken([c("a", 39, { held: { no: 3 } })]), new Set(), "held does not lift a clip over the bound");
   const spare = c("a", 60, { round: 2 }); // the round's best clip is deleted: its next one stands in
   assert.deepEqual(taken([gone, spare]), new Set([spare]));
 });

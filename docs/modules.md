@@ -511,14 +511,28 @@ thing:
    `--players` overrides. `pnpm quiz` looks nothing up, so its names are
    "Spiller 1", "Spiller 2" and so on.
 2. `quizRounds(names, candidates)` (`select.ts`, pure): the rounds, by
-   `selectQuiz`. A candidate is a scored highlight shaped as `pnpm film`
-   ranks it, plus `player` (a key of `names`), demo and round. Deleted
-   ones and those under the bound (40 unless given; pass
-   `loadFilm().minScore`) fall out, a player's round in a demo counts once
-   by its best clip, held clips count like any other. A player short of
-   two rounds makes it throw, naming who and how many, before a clip or a
-   page is made; Peder's answer on that case changes this function only,
-   so give the page the `names` it returns.
+   `selectQuiz`. A candidate is a highlight shaped as `pnpm film` ranks it
+   (its film score, `loadFilm().minScore` not applied), plus `player` (a
+   key of `names`), demo, round and `content`: `roundContent(parsed, spec)`
+   (`interest.ts`) from that player's own parse. Ranked by `interest`, ties
+   as the film's; the second round after `repeats` is taken off. Deleted
+   ones fall out, a player's round in a demo counts once by its most
+   interesting clip, held clips count like any other. A player short of two
+   rounds makes it throw, naming who and how many, before a clip or a page
+   is made; another rule for that case changes this function only, so give
+   the page the `names` it returns.
+
+   | Content | Points | Read from the parse |
+   |---|---|---|
+   | kills | film score / 100, 0 to 2 | the spec's `score` |
+   | utility | 0.5 thrown, 1 to effect | his grenades in `fires`; an enemy in `blinds` for 1 s or more, or in `hurts` by his grenade or fire |
+   | movement | 0 to 1 | an `airborne` kill is 1; else the straight lines between `attackerPos` at his kills and `victimPos` at his death, whole at 1500 units (a parse without positions: 0) |
+   | story | 1 | a clutch he kills in, his own plant or defuse in `bombs` |
+
+   Only ticks inside the clip and the round count, so a longer clip can
+   hold more. The second round loses 0.25 for each of map, weapon class and
+   noticed kinds (0.5 or more) it shares with the first. Path, speed and
+   jumps are not in the parse; they would go into `roundContent`'s movement.
    `questions` (`{ clip, player }`, shuffled) goes on to the page; the clip
    key `q1`, `q2`, ... is the place in that order. `picks` ties each key to
    its moment, for whoever renders. `testCandidates` (`test-clips.ts`)
@@ -537,9 +551,10 @@ old ones are removed only after it, so a run that fails or is killed
 leaves the old quiz playable. Real clips must follow the same order. A
 killed run leaves its `.making-*` folder behind; nothing removes it.
 
-Tested in `test/quiz-select.test.ts`, which prints the made-up table it
-picks from, and `test/quiz.test.ts` (the page, the picker joined to it, and
-a quiz replacing another).
+Tested in `test/quiz-interest.test.ts` (the measure, on an invented round),
+`test/quiz-select.test.ts`, which prints the made-up table it picks from,
+and `test/quiz.test.ts` (the page, the picker joined to it, and a quiz
+replacing another).
 
 `pnpm prep` (PLAN.md M5; pnpm's own `setup` and `doctor` commands take the
 obvious names, so `pnpm check` is the report-only form) makes a PC ready:
@@ -730,7 +745,7 @@ the spectated player (docs/spikes.md, M0.2 open items).
 | `src/week/` | `pnpm week`, the fragmovie: `index.ts` ISO weeks, selection, plan, key and render; `edit.ts` shots and their layout on the beat grid; `beats.ts` the beat analysis; `music.ts` track choice and the analysis cache |
 | `music/` | the user's own tracks (any audio file) and their `<file>.beats.json` caches; gitignored, music is never committed |
 | `src/deathmap/` | `pnpm deathmap`: `index.ts` data and writer, `view.ts` filter/clusters/summary shared with the page, `page.html` template → `library/deaths.html` |
-| `src/quiz/` | `pnpm quiz`: `select.ts` the round picker, `page.ts` name map and page writer, `test-clips.ts` the stand-in rounds and clips, `page.html` template → `library/quiz/index.html` |
+| `src/quiz/` | `pnpm quiz`: `select.ts` the round picker, `interest.ts` its measure, `page.ts` name map and page writer, `test-clips.ts` the stand-in rounds and clips, `page.html` template → `library/quiz/index.html` |
 | `demos/` | `inbox/` (drop here), `store/<sha256>.dem` (ingested demos, the only copy by default), `ingested/` (the archives demos arrived in, only with `config.json` → `ingest.keepOriginals`), `rejected/` (with `.reason.txt`) |
 | `state/demos.json`, `state/queue.json`, `state/sources/<name>.json` | demo registry (paths relative to the repo, State paths below); job ledger; each source's progress |
 | `src/parse/demo.ts` | per-demo extraction, cached in `state/<demo sha256>/parse.json` |

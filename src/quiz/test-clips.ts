@@ -9,9 +9,12 @@ import type { Question, QuizCandidate } from "./select.ts";
 
 const TEST_CLIP = /^test-(?:[0-9a-f]{8}-)?q\d+\.webm$/;
 
-/** Three good rounds per player, one more than the quiz shows, so the picker has something to leave out. */
-export const testCandidates = (names: QuizNames): QuizCandidate[] => [...names.keys()].flatMap((player) =>
-  [90, 70, 50].map((score, i) => ({ player, score, demo: "test", demoOrder: 0, round: i + 1, startTick: i * 1000 })));
+/** Three rounds per player, one more than the quiz shows, so the picker has something to leave out. */
+export const testCandidates = (names: QuizNames): QuizCandidate[] => [...names.keys()].flatMap((player) => [
+  { score: 90, weapon: "rifle" as const, utility: 0, movement: 0, story: 0 },
+  { score: 50, weapon: "smg" as const, utility: 0.5, movement: 1, story: 0 },
+  { score: 20, weapon: "awp" as const, utility: 1, movement: 0, story: 1 },
+].map(({ score, ...content }, i) => ({ player, score, demo: "test", demoOrder: 0, round: i + 1, startTick: i * 1000, content: { map: "test", ...content } })));
 
 /** Encodes one test pattern, `hue` degrees round the colour wheel. */
 function testPattern(file: string, hue: number): void {

@@ -740,10 +740,19 @@ changes nothing. The parser is `src/library/hash.ts`, whose source
 Guessing game (Peder asked 2026-12-23): `library/quiz/index.html`, in
 Norwegian, shows a round and asks who is playing: a button per roster
 player, two rounds each (six players, twelve questions), shuffled at
-every start. The rounds are each player's two best highlights, ranked and
-bounded as the film's (`film.minScore`), never two from the same round of
-a demo; two players' views of one round may both be in. What happens when
-a player lacks two such rounds is open (Peder's to decide); until then no
+every start. A round is picked for how interesting it is to watch (Peder,
+2026-12-23: "rundene trenger ikke bare være gode, de må være
+interessante. det er et litt annet spørsmål. De må inneholde kills,
+utility, movement, osv"), not by the film's ranking or its bound: any
+round with a kill can be shown. Its kills (the film score), utility,
+movement and story (a clutch, the bomb) each add points, counted over
+what the clip shows. A player's first round is his most interesting one;
+his second loses points for each thing it repeats from it (map, weapon,
+kinds of content). Never two from the same round of a demo; two players'
+views of one round may both be in. The numbers are set by hand and
+untried on real matches. Movement is only what the parse holds: kills in
+the air, and the distance between his kills and his death; his real path,
+speed and jumps need new parsing. When a player lacks two rounds, no
 quiz is written and the command says who lacks how many. A run that
 fails, for that or any other reason, leaves the quiz already there
 playable. The answer shows only once the vote is locked; a right one is a

@@ -51,10 +51,9 @@ test("picker to page: two questions per name, and nothing of the round behind th
   for (const key of names.keys()) assert.equal(data.items.filter((it: { player: string }) => it.player === key).length, 2);
 });
 
-test("a player short of good rounds: no quiz, and the error names who and how many", () => {
+test("a player short of rounds: no quiz, and the error names who and how many", () => {
   const names = new Map(Object.entries(NAMES));
-  assert.throws(() => quizRounds(names, SHORT), { message: "no quiz written, every player needs 2 rounds scoring 40 or more: Eli lacks 1, Fia lacks 2" });
-  assert.throws(() => quizRounds(names, FULL, { minScore: 60 }), /scoring 60 or more: Eli lacks 2$/);
+  assert.throws(() => quizRounds(names, SHORT), { message: "no quiz written, every player needs 2 rounds with a kill: Eli lacks 1, Fia lacks 2" });
 });
 
 test("pnpm quiz's made-up rounds fill a quiz of any size", () => {
